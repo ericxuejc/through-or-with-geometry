@@ -1,0 +1,4 @@
+# Level 1 (CPU reproduction from saved predictions); tested with Python 3.10.12
+matplotlib==3.10.9
+numpy==2.2.6
+huggingface_hub

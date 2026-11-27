@@ -1,0 +1,417 @@
+\documentclass{article}
+% Build: pdflatex main && bibtex main && pdflatex main && pdflatex main (figures are read from ../figures).
+
+\PassOptionsToPackage{numbers,compress}{natbib}
+\usepackage[final]{neurips_2026}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\hypersetup{hidelinks}   % no coloured boxes around links
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{float}       % [H]: appendix floats stay in their subsection
+\usepackage{wrapfig}     % the compact Figure 2 beside its paragraph
+\usepackage{capt-of}     % \captionof: Table 1 and Figure 3 side by side
+\graphicspath{{figures/}{../figures/}}   % figures/ on Overleaf, ../figures in the repository
+
+\title{Learning Through Geometry, or With It? Geometric Concept Bottlenecks\\ for Visual Perspective Taking in VLMs}
+
+\author{%
+  Eric Xue \\
+  \texttt{ericxue@stanford.edu} \\
+}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Visual perspective taking requires estimating a person's facing and a target's bearing and transforming them into the
+person's frame. The transformation is known exactly, but a vision-language model (VLM) need not learn the intended perceptual
+concepts. We introduce a geometric concept bottleneck in Qwen3-VL-4B: a parameter-free circular composition combines facing and bearing distributions into a separate relative-direction answer branch, so the known relation can be a training pathway, a source of facing targets, or an inference rule. A heuristic that sees only the option geometry reaches an expected 62.1\% on
+ViewSpatial-Bench, so we evaluate with geometry-balanced options (25.0\% for it) and human facing labels.
+With source labels and readout fixed, a facing target derived from the existing answer and bearing labels, with no
+additional facing annotation, raises
+answer accuracy by 7.3\,pp, to 65.8\%, and agreement with human facing labels (within $45^\circ$) by 6.2\,pp, in both training seeds; the facing gain replicates on 150 newly labelled persons under a frozen protocol
+(+5.7\,pp). With both factors supervised, exact inference helps only on average and training through the map adds
+no detectable gain. Without explicit facing supervision, the facing beats a bearing-only prior at 4B but not reliably at 2B: a correct rule does not secure the intended concept.
+\end{abstract}
+
+\section{Introduction}
+\label{sec:intro}
+Asked ``From this man's perspective, where is the dog?'' (Figure~\ref{fig:overview}a), a person combines two
+perceptual judgements, which way the man faces and where the dog lies, with a rule known exactly: the dog's direction
+in his frame is its bearing minus his facing. VLMs remain weak at such visual perspective
+taking~\cite{li2025viewspatial, ma2025threedsrbench}; in our preliminary MultihopSpatial experiments~\cite{lee2026multihopspatial}, perspective-anchored
+questions trailed camera-anchored ones even after fine-tuning (66.5\% vs.\ 77.1\%). Perspective taking thus isolates a general problem:
+a correct reasoning rule does not guarantee correct perceptual concepts.
+
+We build a VLM in which one known map is a gradient pathway, a source of targets and an inference rule
+(Figure~\ref{fig:overview}b). Since wrong concepts can still yield right answers~\cite{marconato2023shortcuts}, we ask how
+each use affects accuracy and the validity of the learned facing. We contribute:
+\begin{itemize}
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}\setlength{\topsep}{1pt}
+  \item \textbf{Method.} A geometric concept bottleneck for VLM perspective taking: option-independent facing and
+        bearing distributions
+        composed exactly into the answer, trainable with facing targets derived from answer and bearing labels, and correctable by expert factor replacement.
+  \item \textbf{Evaluation.} An option-geometry shortcut in ViewSpatial-Bench, a protocol removing it, and 450 human facing labels (150 under a frozen protocol).
+  \item \textbf{Analysis.} Matched-label comparisons: derived targets improve answers and facing agreement in both
+        seeds, exact inference only on average; through-map training adds no detectable gain once factors are supervised; facing recovery without explicit facing supervision varies by size
+        and seed.
+\end{itemize}
+\newpage % page 1 ends with the contributions (keeps the first-page footnote from shifting page 2)
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\linewidth]{fig_overview}
+  \caption{Overview. (a) A ViewSpatial-Bench question (solid box: reference; dashed: target) and its geometry from above.
+  (b) Heads on the LoRA-adapted state $h$ predict $p_\phi$ and $p_\theta$,
+  composed by a fixed operator ($\circledast$; answer-letter branch omitted): learning through (blue), supervising with
+  the derived $\hat\phi$ (green), intervening with (orange). Angles and distributions illustrative; the $a^{*}$ arrow: answer-derived relative supervision ($\theta_{a^{*}}$). Photo: ``dora gir tips til dansker'' by Jon-Eric
+  Mels\ae{}ter (Flickr, CC BY 2.0), via COCO val2017 \#80153; annotations added. Uses enabled per configuration (Table~\ref{tab:arms}).}
+  \label{fig:overview}
+\end{figure}
+
+\section{Related work}
+\label{sec:related}
+\textbf{Perspective taking in VLMs.} Benchmarks find VLMs weak at reasoning about other
+viewpoints~\cite{li2025viewspatial, ma2025threedsrbench, wang2026mindcube, jia2026omnispatial}. Remedies transform an
+explicit scene~\cite{lee2025apc, jang2026sympl, wang2026allocentric}, add orientation tokens or drawn frames~\cite{leonard2026tokens,
+fan2026orientsam, xiao2026lerf}, learn geometric latents~\cite{li2026geoanchor,
+zhu2026geolatent}, or synthesise data~\cite{chen2024spatialvlm}. In the latent methods closest to ours the step to the answer is learned, and answers
+can stop depending on the latents after training~\cite{zhu2026geolatent}; in ours it is a fixed, exact map, so how the map is used becomes the question.
+
+\textbf{Concepts and known programs.} Classical concept bottleneck models~\cite{koh2020cbm} learn the concept-to-label
+map and support test-time intervention, including uncertainty-based selection~\cite{chauhan2023interactive,
+shin2023intervention}. Neuro-symbolic models train concepts through a known program~\cite{manhaeve2018deepproblog}; our
+composition is the circular case of a convolution used for sums of predicted integers~\cite{desmet2024convoluted}, a
+known operator~\cite{maier2019known}. Downstream labels alone admit reasoning shortcuts~\cite{marconato2023shortcuts},
+theory characterises when knowledge makes concepts recoverable~\cite{tao2024deciphering}, and abductive learning derives
+concept pseudo-labels through the knowledge~\cite{dai2019abl, wei2025curabl}, of which our derived facing target is a
+deterministic, geometric case. We compare these uses in matched-label experiments and evaluate the learned facing against human annotations.
+Unlike choice-content or option-ID shortcuts~\cite{balepur2024artifacts, zheng2024mcq}, ours lies in the angular
+layout of direction options.
+
+\section{Dataset and Evaluation}
+\label{sec:dataset}
+\textbf{Training data.}\label{sec:traindata} We generate 6{,}891 questions on 4{,}000 COCO train2017
+images~\cite{lin2014coco} from RefCOCO and RefCOCO+ referring expressions~\cite{kazemzadeh2014referitgame,
+yu2016refcoco}, with a referred person as the reference. The facing $\phi_T$ comes from the body-orientation detector
+JointBDOE~\cite{zhou2022jointbdoe} and the bearing $\theta^{*}$ from Depth Pro~\cite{bochkovskiy2025depthpro} depth at
+the annotated boxes. The answer $a^{*}$ is the direction nearest the teacher's relative angle
+$\theta^{T}_{\mathrm{rel}} = (\theta^{*} - \phi_T) \bmod 360^\circ$, the options are the four directions spaced at
+$90^\circ$ that contain it, and a question is kept only if
+$d(\theta^{T}_{\mathrm{rel}}, \theta_{a^{*}}) \le 15^\circ$. The facing target derived from $a^{*}$ and $\theta^{*}$ (Section~\ref{sec:uses}) thus lies within $15^\circ$ of the
+teacher's (median $7.6^\circ$), approximating the teacher rather than the true facing, and the answers carry facing
+information even without explicit facing supervision. Train and test COCO image IDs are disjoint.
+
+\textbf{Geometry-balanced evaluation.}\label{sec:debias} We evaluate on the 669 eight-direction relative-direction (P-Rel)
+questions of ViewSpatial-Bench~\cite{li2025viewspatial}, one per COCO val2017 image. The benchmark never uses the gold's $45^\circ$ neighbours as distractors, so the gold's sector spans $90^\circ$ to
+$135^\circ$, wider than $90^\circ$ in 458 questions (Figure~\ref{fig:options}); choosing uniformly among the options at
+least $90^\circ$ from all others has an expected accuracy of 62.1\% without the image or the question. Keeping images,
+questions and gold labels, we replace each option set by the four directions spaced at $90^\circ$ that contain the
+gold; the same heuristic falls to 25.0\%. This removes the sector cue only: the options still reveal whether the gold is
+cardinal or diagonal, and a cross-fitted label prior still reaches 37.2\%.
+
+\begin{wrapfigure}{r}{0.43\linewidth}
+  \vspace{-12pt}
+  \centering
+  \includegraphics[width=\linewidth]{fig_shortcut_sectors}
+  \caption{Gold decision sectors (shaded) under nearest-option assignment: widened by the original distractor rule
+  (left), $90^\circ$ for every balanced option (right).}
+  \label{fig:options}
+  \vspace{-10pt}
+\end{wrapfigure}
+\textbf{Concept evaluation and statistics.}\label{sec:human} The author, blind to questions, options and model outputs,
+labelled the torso facing of 300 persons drawn at random from the 551 references that JointBDOE detects (the
+intervention set); 60 blind repeats give an intra-annotator $\kappa = 0.87$~\cite{cohen1960kappa}. A predicted facing
+agrees if within $45^\circ$ of the label; JointBDOE agrees on 97.0\%, a bearing-only prior (best of five body-blind policies, chosen on these labels) on 59.0\%. The labels were
+used during development, so we collected 150 more facing labels under a frozen protocol for held-out concept validation
+(Section~\ref{sec:results}). Differences $A - B$
+average each item's correctness over two seeds and carry paired percentile-bootstrap 95\%
+intervals~\cite{efron1993bootstrap} that ignore seed variation; rules were pre-specified (Appendix~\ref{app:prereg}).
+
+\section{Methods}
+\label{sec:methods}
+\subsection{Geometric concept bottleneck}
+Let $\theta_a \in \{0^\circ, 45^\circ, \dots, 315^\circ\}$ be the eight directions of a person's frame, clockwise from
+\textit{front}. An example has an image $I$, a question $q$ naming a reference person and a target, and four options
+$\mathcal{A}$. Measuring angles from above, clockwise from the camera's optical axis, let $\phi$ be the person's facing
+and $\theta$ the target's bearing from the person; then
+\begin{equation}
+  \theta_{\mathrm{rel}} = (\theta - \phi) \bmod 360^\circ, \qquad
+  a_{\mathrm{geom}} = \arg\min_{a \in \mathcal{A}} d(\theta_{\mathrm{rel}}, \theta_a),
+  \label{eq:task}
+\end{equation}
+with $d$ the circular distance and $a^{*}$ the labelled answer; $\phi$ and $\theta$ are latent. We fine-tune
+Qwen3-VL-4B-Instruct~\cite{bai2025qwen3vl} with LoRA~\cite{hu2022lora} (rank 16, $\alpha = 32$; vision encoder and base
+weights frozen) and read the last-layer state $h$ of the question's final token, which precedes the options. Two heads
+(LayerNorm and a linear layer) map $h$ to distributions $p_\phi$ and $p_\theta$ over $K = 16$ bins of $22.5^\circ$. If
+facing and bearing are independent given $h$, the binned relative angle has the exact distribution
+\begin{equation}
+  p_{\mathrm{rel}}[k] = \sum_{j=0}^{K-1} p_\phi[j]\; p_\theta[(k+j) \bmod K],
+  \label{eq:compose}
+\end{equation}
+a parameter-free, differentiable circular cross-correlation whose gradient reaches each facing bin weighted by the
+predicted bearing and which keeps multimodal facings (e.g.\ front/back). Options are scored by the mass of their
+decision sectors: the factors never see the options, only this readout does. The bottleneck constrains this geometric
+branch; the VLM keeps its own answer-letter prediction.
+
+\textbf{What the map does not determine.} A relative label leaves the joint rotation $(\phi + \delta, \theta + \delta)$
+free, so right answers fit wrong concepts~\cite{marconato2023shortcuts}; a bearing label removes it, but given the bearing a discrete answer confines the facing only to a sector
+($90^\circ$ for balanced options), and even under these constraints optimisation need not recover the intended
+concepts.
+
+\subsection{Three uses of the map}
+\label{sec:uses}
+\textbf{Learning through the map} (PTF, perception--transformation factorisation) places the answer loss on
+$p_{\mathrm{rel}}$, so its gradient reaches both heads through Equation~\ref{eq:compose}; without explicit facing supervision
+(PTF~0\%) it is the facing head's only direct gradient. Two controls separate where the answer loss enters from how the
+factors combine: \emph{Aux} puts it on a separate direct head, and \emph{MLP} replaces Equation~\ref{eq:compose} by a
+learned combiner (one hidden layer of 256 GELU units). \textbf{Supervising with the map} (PSD, pseudo-facing
+supervision) turns the bearing label and the answer into the facing target
+\begin{equation}
+  \hat\phi = (\theta^{*} - \theta_{a^{*}}) \bmod 360^\circ ,
+  \label{eq:psd}
+\end{equation}
+the centre of the feasible sector, added to a direct head (PSD-Aux) or to PTF~0\% (PSD-PTF), which thus keeps PTF~0\%'s source labels and relative target. \textbf{Reasoning with the map} composes the factors by Equation~\ref{eq:compose}
+at inference, also for a model trained with a direct head (Aux + exact), and enables factor-level intervention: under a
+budget $b$, the facings with the highest normalised entropy (or a random subset) are replaced by stored predictions of an
+expert (JointBDOE) and recomposed with the model's own $p_\theta$.
+
+\subsection{Training objective}
+\label{sec:objective}
+Every configuration minimises
+\begin{equation}
+  \mathcal{L} = \mathcal{L}_{\mathrm{letters}} + \lambda_\phi \mathcal{L}_\phi + \lambda_\theta \mathcal{L}_\theta
+              + \lambda_{\mathrm{rel}} \mathcal{L}_{\mathrm{rel}},
+\end{equation}
+where $\mathcal{L}_{\mathrm{letters}}$ is the cross-entropy of the VLM's answer letter and each $\lambda$ is $0.25$ if
+the configuration uses the term and $0$ otherwise. The other terms are cross-entropies against Gaussian soft targets over
+the bins ($\sigma = 15^\circ$): $\mathcal{L}_\phi$ against $\phi_T$, or $\hat\phi$ for PSD; $\mathcal{L}_\theta$ against
+$\theta^{*}$; $\mathcal{L}_{\mathrm{rel}}$ against $\theta^{*}_{\mathrm{rel}}$ on the configuration's answer pathway,
+where $\theta^{*}_{\mathrm{rel}}$ is the teacher's $(\theta^{*} - \phi_T) \bmod 360^\circ$ for Direct and the
+configurations with teacher facing labels (so Direct and Aux differ only in the factor heads and losses), and
+$\theta_{a^{*}}$ for those without explicit facing supervision or with derived targets (so PTF~0\% and PSD-PTF share it).
+We train for one epoch with AdamW (learning rate $10^{-4}$ for LoRA and $10^{-3}$ for the heads, effective batch size
+4), with hyperparameters fixed across configurations; the 2B replication changes only the backbone (103 recorded runs with evaluation, about 116 L4 GPU-hours; Appendix~\ref{app:impl}).
+
+\section{Experiments and Results}
+\label{sec:results}
+Table~\ref{tab:arms} lists the configurations we explored and Table~\ref{tab:core} the controlled differences. Zero-shot, Qwen3-VL-4B answers 24.2\%, below the 37.2\% label prior; every fine-tuned one exceeds both.
+
+\begin{figure}[t]
+  \begin{minipage}[t]{0.57\linewidth}
+    \vspace{0pt}
+    \input{tables/table_arms_inner}
+  \end{minipage}\hfill
+  \begin{minipage}[t]{0.41\linewidth}
+    \vspace{0pt}
+    \centering
+    \includegraphics[width=\linewidth]{fig_intervention}
+    \captionof{figure}{Expert intervention (551 persons): QA as stored JointBDOE facings replace the most uncertain
+    (solid) or random (dashed) ones; +4.0: the gap between the models at a 25\% budget.}
+    \label{fig:results}
+  \end{minipage}
+\end{figure}
+
+\textbf{Where does known geometry help?} With teacher labels for both factors, adding factor heads and losses to a direct
+head raises QA by 3.4\,pp, and reading the same model through Equation~\ref{eq:compose} adds 2.7\,pp, though neither gain holds in both
+training seeds (Table~\ref{tab:seeds}): Aux + exact
+(66.9\%) is the most accurate in Table~\ref{tab:arms}, 6.1\,pp [3.3, 8.9] above Direct (post hoc, whole configurations). Training through the map adds no detectable gain (PTF $-$ (Aux + exact) $= -1.2$\,pp), and PTF $-$ Aux (primary) is inconclusive.
+
+\textbf{Does the exact map recover meaningful factors?} Without explicit facing supervision, the exact map beats a
+learned combiner at both model sizes: PTF~0\%'s facing agrees with the human labels 44.5\,pp more often than MLP~0\%'s
+at 4B (76.8\% vs.\ 36.7\% within one training launch) and 31.2\,pp more at 2B. The combiner falls below the bearing-only
+prior yet MLP~0\% answers 49.8\%, above the label prior: accuracy does not reveal what a factor means, consistent with
+reasoning shortcuts. Beating the prior, however, holds only at 4B
+(81.2\%, +22.2\,pp); in the pre-specified 2B replication PTF~0\% reaches 60.2\%, not reliably above it. Clause or entity readouts did not improve this agreement ($-0.7$, $-2.2$\,pp; with teacher labels both raised it),
+though the clause readout raised QA by 4.3\,pp, and each collapsed in one of three seeds (Appendix~\ref{app:readout}).
+
+\input{tables/table_core_main}
+
+\textbf{The same information as an explicit target.} PSD-PTF adds only the derived facing loss to PTF~0\%, with the
+same source labels, relative target and readout, and no additional annotation. It raises QA by 7.3\,pp, to 65.8\% (pre-specified as a non-inferiority test against PTF~0\%), and facing agreement
+by 6.2\,pp, to 87.3\%, close to teacher-supervised PTF (65.7\%, 89.7\%); both gains hold in each seed. On 150 fresh persons, labelled blind under a frozen protocol, the facing gain replicates (+5.7\,pp [1.3, 10.3];
+Table~\ref{tab:fresh}). It also exceeds Direct by 5.0\,pp [1.9, 8.0] (post hoc). PSD-Aux gains 6.7\,pp in QA (different readout) and 4.0\,pp in facing, inconclusive under its pre-specified 5\,pp gain rule. The same labels thus help more as an explicit target than through the map alone, for derived targets within $15^\circ$ of the teacher. Aux + exact, best in Table~\ref{tab:arms}, uses teacher facing labels; PSD-PTF tests matched information.
+
+\textbf{Factor-level correction and transfer.} With both models read through
+Equation~\ref{eq:compose} (PSD-Aux included), replacing facings with the expert's helps both, and
+uncertainty-first selection beats random replacement at every intermediate budget (Figure~\ref{fig:results}). At 25\% it
+gains 3.1\,pp for both PTF~0\% and PSD-Aux, equivalent within the pre-specified $\pm 3$\,pp margin; PSD-Aux ends 4.0\,pp higher despite equivalent selection gains. On 245 3DSRBench questions~\cite{ma2025threedsrbench}, used during development but never for training,
+PTF~0\%'s readout beats its constant-facing variant by 19.8\,pp but not reliably Aux~0\%'s letters (+3.2\,pp
+[$-1.6$, 7.9]; Appendix~\ref{app:transfer}): facing signals transfer; no method-level gain is shown.
+
+\section{Conclusion, Future Work and Code}
+In our setting, known geometry had distinct roles. As an exact inference rule it improved mean accuracy, though not in both seeds; turned into explicit facing targets from existing labels it improved both answers and
+agreement with human facing labels, also on top of training through the map and on newly collected labels; as an extra gradient pathway it added no detectable gain once
+both factors were supervised. Without explicit facing supervision, question-state PTF exceeded the bearing-only prior at 4B but not reliably at 2B. Limits are the $15^\circ$ generator filter,
+facing labels from one annotator, bearing semantics not validated by humans, and one model family; uncertainty-aware targets that keep the sector ambiguity, tested on other annotators and models, are a natural next step.
+
+Code is available at: \url{https://github.com/ericxuejc/through-or-with-geometry}.
+
+\clearpage
+\section{Contributions}
+Eric Xue is the sole author and led all aspects of the project: the problem formulation and study design, the
+training-data generation, the benchmark analysis and the human facing annotation, the implementation, training and
+evaluation of all models, the statistical analysis, and the writing of this report.
+
+\section{AI Disclosure}
+The author used LLMs (Claude and ChatGPT) to generate and debug code for the experiments, to discuss the experimental
+design and results, and to help draft and refine the report. The author directed the method and the experiments,
+developed the code with LLM assistance, verified the results, and determined the content and argument of the report.
+The author takes full responsibility for the work.
+
+\section*{References}
+\renewcommand{\bibsection}{}
+\medskip
+{\small
+\bibliographystyle{plainnat}
+\bibliography{refs}
+}
+
+\clearpage
+\raggedbottom   % appendix pages are not stretched to full height
+\appendix
+\section{Appendix}
+\label{sec:appendix}
+\subsection{Full tables and figures}
+\label{app:full}
+Table~\ref{tab:armsfull} adds the reference baselines to Table~\ref{tab:arms}; Table~\ref{tab:corefull} adds the post hoc
+comparisons with Direct (step 95) and the intervention accuracy to Table~\ref{tab:core}. Figure~\ref{fig:optionsfull}
+adds the image-free accuracies to Figure~\ref{fig:options}, and Figure~\ref{fig:resultsfull} the exact-vs-learned panel
+to Figure~\ref{fig:results}. The primary 4B PTF~0\% and MLP~0\% models come from separate training launches with matched code, data,
+hyperparameters and seeds, differing only in the composition mechanism; within one launch their facing agreement is
+76.8\% vs.\ 36.7\%. Against a second
+teacher-supervised PTF run (86.2\% facing), PSD-PTF's facing agreement differs by +1.2\,pp [$-1.8$, 4.2].
+
+\input{tables/table_arms}
+
+\input{tables/table_core}
+
+Table~\ref{tab:seeds} splits each comparison by training seed (step 96). The derived-target and facing-recovery
+differences have the same sign in both seeds; the auxiliary-loss, exact-inference and through-map differences do not.
+
+\input{tables/table_seeds}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{fig_shortcut}
+  \caption{The option-geometry shortcut. (a) Decision sectors under nearest-option assignment (dashed boundaries);
+  shaded: the gold's sector. (b) Accuracy using neither the image nor the question on the 669 direction questions: the
+  expected accuracy of the option-geometry heuristic on both option sets, and a cross-fitted label prior on the balanced
+  options. Dashed line: chance.}
+  \label{fig:optionsfull}
+\end{figure}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{fig_results}
+  \caption{(a) Facing agreement with the human labels (300 persons) without explicit facing supervision: the exact map
+  (PTF 0\%) against a learned combiner (MLP 0\%) at two model sizes; dashed: the bearing-only prior. (b) Budgeted expert
+  intervention, as in Figure~\ref{fig:results}.}
+  \label{fig:resultsfull}
+\end{figure}
+
+\subsection{Method and implementation details}
+\label{app:impl}
+\textbf{Bottleneck.} The bins have centres $\beta_k = k\omega$, $\omega = 22.5^\circ$, so the eight directions and the
+decision boundaries between options fall on bin centres; $p_\phi, p_\theta \in \Delta^{K-1}$, the probability simplex.
+Equation~\ref{eq:compose} is the exact distribution of the difference of the two discrete circular variables under the
+factorised model, with probability-space sensitivity $\partial p_{\mathrm{rel}}[k] / \partial p_\phi[j] =
+p_\theta[(k+j) \bmod K]$. An option scores $s(a) = \sum_k w_a[k]\, p_{\mathrm{rel}}[k]$ with $w_a[k] = 1/m$ if
+$\theta_a$ is one of the $m$ options nearest to $\beta_k$ and 0 otherwise, and $\hat a = \arg\max_a s(a)$. With evenly
+spaced options a discrete answer constrains the facing to the sector $\theta^{*} - S_{a^{*}}$, of which
+Equation~\ref{eq:psd} is the centre.
+
+\textbf{Targets and intervention.} Soft targets are $t_x[k] \propto \exp\!\big(-d(\beta_k, x)^2 / 2\sigma^2\big)$,
+normalised over the $K$ bins, $\sigma = 15^\circ$; $\mathcal{L}_{\mathrm{rel}} = -\sum_k t_{\theta^{*}_{\mathrm{rel}}}[k]
+\log p_{\mathrm{rel}}[k]$. The intervention budget $b$ is the nominal fraction of the $N = 551$ intervention questions (one per image and person)
+whose facing is replaced. Uncertainty-first selection replaces the $\mathrm{round}(bN)$ questions with the highest
+$u_\phi = -\frac{1}{\log K} \sum_j p_\phi[j] \log p_\phi[j]$; random selection is scored by its exact expectation at the nominal budget, $(1 - b)\,\mathrm{acc}_{\mathrm{own}} +
+b\,\mathrm{acc}_{\mathrm{expert}}$, i.e.\ an expected $bN$ replacements rather than a fixed count. At 25\%,
+uncertainty-first replaces 138 questions and random replacement an expected 137.75; the two budget definitions thus
+differ by less than half a question. The expert's facings enter as soft labels.
+
+\textbf{Training.} Each model is trained for one epoch on the 6{,}891 questions with AdamW~\cite{loshchilov2019adamw}
+(learning rate $10^{-4}$ for the LoRA adapters on the language model's attention and MLP projections, $10^{-3}$ for the
+heads), an effective batch size of 4 through gradient accumulation, gradient clipping at norm 1 and bfloat16, with the
+options shuffled per example. Each configuration has two seeds, and part of the readout analysis a third. The 2B
+replication uses the same data, head design, objectives and hyperparameters; only the heads' input dimension follows the
+backbone. None of these settings was tuned. A 4B run, training and evaluation, takes about one hour on one NVIDIA L4 GPU
+(24\,GB); the 103 recorded training-and-evaluation runs took about 116 GPU-hours in total (this figure covers these runs only).
+
+\textbf{Teachers.} The facing teacher JointBDOE~\cite{zhou2022jointbdoe} is trained on the MEBOW body-orientation
+labels~\cite{wu2020mebow} of COCO train2017; the bearing comes from Depth Pro~\cite{bochkovskiy2025depthpro}
+(Appendix~\ref{app:data}).
+
+\textbf{Question generation.} Each question is one of five paraphrases of ``From the perspective of
+$\langle$reference$\rangle$, where is $\langle$target$\rangle$ located?''; a reference is a referred person with
+annotated shoulder keypoints, the entities must be at least 0.3\,m apart, and each image yields at most three questions.
+The ViewSpatial-Bench evaluation uses each configuration's own answer pathway; the zero-shot VLM and the letter baselines
+answer with the option letter.
+
+\subsection{Pre-specified decisions}
+\label{app:prereg}
+\input{tables/table_prereg}
+
+\subsection{Factor readout and training stability}
+\label{app:readout}
+Table~\ref{tab:readout} varies the token state read by the factor heads. Its teacher-supervised question-state run (86.2\% facing, 67.6\% QA) re-trains the PTF configuration of Table~\ref{tab:arms} (89.7\% facing, 65.7\% QA) in the same launch as PTF 0\% of that table, with the same code, data and seeds; the two runs differ only in the facing labels. Without explicit facing supervision, the clause and entity readouts each collapse to a constant facing in one of three seeds (Figure~\ref{fig:collapse}).
+
+\input{tables/table_readout}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{fig_collapse}
+  \caption{Facing agreement per human-labelled direction for PTF without explicit facing labels, with the heads reading the question, clause or entity state; markers distinguish seeds. Grey bars: the directions on which always predicting ``facing the camera'' agrees. The third seeds of the clause and entity readouts, from a separate launch, collapse to a constant facing.}
+  \label{fig:collapse}
+\end{figure}
+
+\subsection{Data, annotation and evaluation details}
+\label{app:data}
+\textbf{Original options.} Under the benchmark's distractor rule the gold's nearest distractor lies $90^\circ$ away in
+604 of the 669 questions and $135^\circ$ away in 65. Under nearest-option assignment the gold's sector spans
+$90^\circ$, $112.5^\circ$ and $135^\circ$ in 211, 261 and 197 questions; with the debiased options it spans $90^\circ$
+in all 669. The gold is the only option at least $90^\circ$ from all others in the 197 questions with a $135^\circ$
+sector, which the option-geometry heuristic answers with certainty.
+
+\textbf{Training data and benchmark.} JointBDOE misses 0.6\% of the training references; their facing comes from a
+shoulder-keypoint rule. Each entity's position is back-projected from Depth Pro: its depth $z$ is the median of the
+predicted depth map (640 pixels wide) inside its box, and its lateral offset is $x = (u - W/2)\,z/f$, with $u$ the box
+centre's column, $W$ the map width and $f$ Depth Pro's estimated focal length. The bearing is the angle of
+$(x_t - x_r, z_t - z_r)$, clockwise from the optical axis, and the 0.3\,m threshold applies to the distance in this
+$(x, z)$ plane. The label priors pick the option that is most often the gold in their reference set (ties go to the
+earlier option). The other 173
+ViewSpatial-Bench P-Rel questions ask which hand holds an object and are not used.
+
+\textbf{Human labels.} The 300 persons are the first 300 of the 551 in a hash order fixed before labelling, so they
+form a random subset. The annotation page showed the photo, the reference box, a zoomed crop and the reference phrase.
+Labels were collected in six blocks of 50 new persons; each block after the first also held 10 blind repeats of the
+previous block, inserted at least 10 slots into the block, and a final block held 10 more repeats (60 in total). Cohen's $\kappa$
+is unweighted over the eight directions on the 60 first-pass and repeat labels. The five body-blind policies (facing the
+camera, the best constant, the best facing given the target's bearing in eight bins, given the target's category, and
+given both) are fitted on the training data and never look at the person; the reported bearing-only prior (59.0\%) is the one that agrees best with the 300 human labels, i.e.\ selected on the evaluation labels, which favours this baseline.
+
+\textbf{Fresh blind check.} After the analyses above were frozen, a protocol fixing the models, metric, comparisons and reading rule was committed (step 98); the author then labelled 150 persons of the intervention set that no earlier analysis had labelled (ranks 300--449 of the original random order), mixed with 15 blind repeats and 15 persons labelled before. All 15 earlier persons received the same direction as before, and the repeats agreed within $45^\circ$ in all 15 cases (same direction in 11, $\kappa = 0.67$). Table~\ref{tab:fresh} gives the results.
+
+\input{tables/table_fresh}
+
+\textbf{Intervention.} Uncertainty-first replacement of 25\% of the facings recovers 47\% of the gain of full replacement for PTF 0\% (60.3\% to 73.8\%) and 80\% for PSD-Aux (66.2\% to 71.8\%). Even with human facing labels, the exact composition with Depth Pro's bearings answers only 77.7\% of the 300 labelled persons' questions correctly: errors in this geometry pipeline remain beyond facing estimation. This is a diagnostic of one pipeline, not an upper bound on intervention for the trained models, which compose the expert's facing with their own bearings.
+
+\textbf{Transfer set.} The 245 3DSRBench questions come from 220 images (23 images contribute two or three questions);
+the pre-specified bootstrap resamples questions. Resampling the 220 images with all their questions instead (step 97, post hoc) leaves the intervals almost unchanged (4B: T1 [17.7, 32.2], T2 [13.9, 25.7], T3 [$-1.5$, 8.0]).
+
+\subsection{Cross-benchmark transfer}
+\label{app:transfer}
+\input{tables/table_transfer}
+
+\end{document}

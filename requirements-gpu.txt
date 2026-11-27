@@ -1,0 +1,13 @@
+# Level 2 (data generation, training, evaluation); install torch for your CUDA version first
+torch>=2.4
+transformers>=4.57
+accelerate
+peft
+huggingface_hub
+safetensors
+pillow
+numpy
+pandas
+pyarrow
+tqdm
+matplotlib

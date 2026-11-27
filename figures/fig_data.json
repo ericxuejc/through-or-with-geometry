@@ -1,0 +1,261 @@
+{
+ "n_human": 300,
+ "n_qa": 669,
+ "readout": {
+  "ptf 0%": {
+   "facing_human": 81.2,
+   "qa": 58.4,
+   "facing_human_seeds": {
+    "0": 81.3,
+    "1": 81.0
+   },
+   "qa_seeds": {
+    "0": 59.8,
+    "1": 57.1
+   }
+  },
+  "ptf 100%": {
+   "facing_human": 86.2,
+   "qa": 67.6,
+   "facing_human_seeds": {
+    "0": 85.0,
+    "1": 87.3
+   },
+   "qa_seeds": {
+    "0": 68.6,
+    "1": 66.7
+   }
+  },
+  "pfx 0%": {
+   "facing_human": 80.5,
+   "qa": 62.7,
+   "facing_human_seeds": {
+    "0": 90.7,
+    "1": 70.3,
+    "2": 58.7
+   },
+   "qa_seeds": {
+    "0": 67.4,
+    "1": 58.0,
+    "2": 48.7
+   }
+  },
+  "pfx 100%": {
+   "facing_human": 93.3,
+   "qa": 72.0,
+   "facing_human_seeds": {
+    "0": 91.0,
+    "1": 95.7
+   },
+   "qa_seeds": {
+    "0": 69.2,
+    "1": 74.9
+   }
+  },
+  "ent 0%": {
+   "facing_human": 79.0,
+   "qa": 59.6,
+   "facing_human_seeds": {
+    "0": 81.0,
+    "1": 77.0,
+    "2": 21.0
+   },
+   "qa_seeds": {
+    "0": 61.1,
+    "1": 58.1,
+    "2": 35.0
+   }
+  },
+  "ent 100%": {
+   "facing_human": 93.3,
+   "qa": 69.7,
+   "facing_human_seeds": {
+    "0": 89.7,
+    "1": 97.0
+   },
+   "qa_seeds": {
+    "0": 67.6,
+    "1": 71.9
+   }
+  }
+ },
+ "human": {
+  "JointBDOE (test-time tool; teacher)": 97.0,
+  "keypoint facing rule (tool)": 94.0,
+  "ViewSpatial's own orientation label": 89.4,
+  "ptf, 100% facing labels": 86.2,
+  "ptf, 0% facing labels": 81.2,
+  "pfx, 100% facing labels": 93.3,
+  "pfx, 0% facing labels": 80.5,
+  "ent, 100% facing labels": 93.3,
+  "ent, 0% facing labels": 79.0,
+  "psd-aux, implied facing labels": 85.2,
+  "psd-ptf, implied facing labels": 87.3,
+  "aux, 0% facing labels": 48.8,
+  "mlp, 0% facing labels": 36.7,
+  "best body-blind prior (B*)": 59.0,
+  "always 'facing the camera'": 58.7
+ },
+ "collapse": {
+  "n_per_direction": {
+   "0": 13,
+   "45": 10,
+   "90": 38,
+   "135": 26,
+   "180": 113,
+   "225": 37,
+   "270": 50,
+   "315": 13
+  },
+  "ptf seed 0": {
+   "0": 76.9,
+   "45": 90.0,
+   "90": 57.9,
+   "135": 92.3,
+   "180": 98.2,
+   "225": 91.9,
+   "270": 52.0,
+   "315": 61.5
+  },
+  "ptf seed 1": {
+   "0": 92.3,
+   "45": 70.0,
+   "90": 44.7,
+   "135": 92.3,
+   "180": 100.0,
+   "225": 97.3,
+   "270": 60.0,
+   "315": 30.8
+  },
+  "pfx seed 0": {
+   "0": 100.0,
+   "45": 40.0,
+   "90": 76.3,
+   "135": 88.5,
+   "180": 99.1,
+   "225": 100.0,
+   "270": 92.0,
+   "315": 61.5
+  },
+  "pfx seed 1": {
+   "0": 100.0,
+   "45": 70.0,
+   "90": 0.0,
+   "135": 92.3,
+   "180": 100.0,
+   "225": 83.8,
+   "270": 26.0,
+   "315": 76.9
+  },
+  "pfx seed 2": {
+   "0": 0.0,
+   "45": 0.0,
+   "90": 0.0,
+   "135": 100.0,
+   "180": 100.0,
+   "225": 100.0,
+   "270": 0.0,
+   "315": 0.0
+  },
+  "ent seed 0": {
+   "0": 100.0,
+   "45": 100.0,
+   "90": 50.0,
+   "135": 100.0,
+   "180": 98.2,
+   "225": 94.6,
+   "270": 50.0,
+   "315": 30.8
+  },
+  "ent seed 1": {
+   "0": 100.0,
+   "45": 60.0,
+   "90": 63.2,
+   "135": 84.6,
+   "180": 100.0,
+   "225": 89.2,
+   "270": 24.0,
+   "315": 61.5
+  },
+  "ent seed 2": {
+   "0": 0.0,
+   "45": 0.0,
+   "90": 0.0,
+   "135": 0.0,
+   "180": 0.0,
+   "225": 0.0,
+   "270": 100.0,
+   "315": 100.0
+  },
+  "prior": {
+   "0": 0.0,
+   "45": 0.0,
+   "90": 0.0,
+   "135": 100.0,
+   "180": 100.0,
+   "225": 100.0,
+   "270": 0.0,
+   "315": 0.0
+  }
+ },
+ "bstar_name": "best given the target's bearing (8 bins)",
+ "transfer_3dsr": {
+  "n_persons": 245,
+  "4B": {
+   "untrained, letters": {
+    "pooled": 39.8,
+    "phrasing": "orig"
+   },
+   "aux 0%, letters": {
+    "pooled": 61.7,
+    "phrasing": "ours",
+    "seeds": {
+     "0": 61.0,
+     "1": 62.4
+    }
+   },
+   "ptf 0%, constant facing": {
+    "pooled": 45.1,
+    "seeds": {
+     "0": 46.1,
+     "1": 44.1
+    }
+   },
+   "ptf 0%, factor readout": {
+    "pooled": 64.9,
+    "seeds": {
+     "0": 64.5,
+     "1": 65.3
+    }
+   }
+  },
+  "2B": {
+   "untrained, letters": {
+    "pooled": 38.0,
+    "phrasing": "ours"
+   },
+   "aux 0%, letters": {
+    "pooled": 55.4,
+    "phrasing": "ours",
+    "seeds": {
+     "0": 55.8,
+     "1": 54.9
+    }
+   },
+   "ptf 0%, constant facing": {
+    "pooled": 43.9,
+    "seeds": {
+     "0": 42.0,
+     "1": 45.7
+    }
+   },
+   "ptf 0%, factor readout": {
+    "pooled": 61.8,
+    "seeds": {
+     "0": 60.8,
+     "1": 62.9
+    }
+   }
+  }
+ }
+}

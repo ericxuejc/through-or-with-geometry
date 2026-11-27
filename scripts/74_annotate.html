@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facing annotation</title>
+<!-- Step 74 annotation page (template; `74_human_facing.py sample` fills in the items). Runs from file://, loads the
+     photos from the local data folder and sends nothing anywhere. Labels stay in this browser until you export them. -->
+<style>
+  :root {
+    --bg: #15171a; --panel: #1d2024; --panel2: #24282d; --line: #33383f;
+    --ink: #ebe8e1; --muted: #9c998f; --faint: #6d6b64;
+    --accent: #f0b34a; --accent-ink: #1a1408; --sel: #4d8dff; --flag: #ff6f5e; --ok: #5cc08c;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; }
+  button, input { font: inherit; color: inherit; }
+  button { background: var(--panel2); border: 1px solid var(--line); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+  button:hover { border-color: var(--muted); }
+  kbd { font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 2px 5px; border-radius: 4px;
+    border: 1px solid var(--line); background: var(--bg); color: var(--muted); }
+
+  header { display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-bottom: 1px solid var(--line); }
+  header .title { font-weight: 650; letter-spacing: .01em; }
+  header input { background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; width: 130px; }
+  .prog { flex: 1; display: flex; align-items: center; gap: 10px; min-width: 120px; }
+  .track { flex: 1; height: 6px; border-radius: 3px; background: var(--panel2); overflow: hidden; }
+  .fill { height: 100%; width: 0; background: var(--accent); transition: width .2s; }
+  #count { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+  main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr); gap: 16px; padding: 16px;
+    height: calc(100vh - 53px); }
+  .photo { display: flex; align-items: center; justify-content: center; background: #0e0f11; border-radius: 12px;
+    overflow: hidden; min-height: 0; }
+  .frame { position: relative; display: inline-block; line-height: 0; }
+  #img { display: block; max-width: 100%; max-height: calc(100vh - 85px); }
+  .box { position: absolute; border: 2px solid var(--accent); border-radius: 3px;
+    box-shadow: 0 0 0 1px rgba(0,0,0,.65), inset 0 0 0 1px rgba(0,0,0,.45); pointer-events: none; }
+  .hidebox .box { display: none; }
+
+  aside { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: auto; }
+  .crop { position: relative; flex: none; width: min(100%, 380px, 34vh); aspect-ratio: 1; align-self: center;
+    overflow: hidden; border-radius: 12px; background: #0e0f11; }
+  .crop img { position: absolute; max-width: none; }
+  .desc { text-align: center; font-size: 13px; color: var(--muted); }
+  .desc b { display: block; color: var(--ink); font-size: 20px; font-weight: 650; margin-top: 2px; }
+
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; max-width: 380px; width: 100%; align-self: center; }
+  .pad button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 7px 4px 6px;
+    border-radius: 10px; background: var(--panel); min-height: 62px; }
+  .pad button svg { width: 30px; height: 30px; }
+  .pad button .lab { font-size: 12px; color: var(--ink); text-align: center; line-height: 1.15; }
+  .pad button kbd { margin-top: 1px; }
+  .pad button.unsure .lab { color: var(--muted); }
+  .pad button.on { background: var(--sel); border-color: var(--sel); }
+  .pad button.on .lab, .pad button.on kbd { color: #fff; }
+  .pad button.flash { background: var(--accent); border-color: var(--accent); }
+  .pad button.flash .lab { color: var(--accent-ink); }
+  .cam { display: flex; flex-direction: column; align-items: center; gap: 2px; color: var(--faint); font-size: 12px; margin-top: -4px; }
+  .row { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  #flag.on { background: var(--flag); border-color: var(--flag); color: #1b0b08; }
+  #status { text-align: center; color: var(--muted); font-size: 12.5px; min-height: 18px; }
+  #status.err { color: var(--flag); }
+
+  .modal { position: fixed; inset: 0; background: rgba(8,9,10,.78); display: none; align-items: center;
+    justify-content: center; padding: 16px; z-index: 10; }
+  .modal.open { display: flex; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; max-width: 760px; width: 100%;
+    max-height: 92vh; overflow: auto; padding: 22px 26px; }
+  .card h2 { margin: 0 0 10px; font-size: 19px; }
+  .card ol { padding-left: 20px; margin: 8px 0 14px; }
+  .card li { margin: 7px 0; }
+  .card .grid2 { display: grid; grid-template-columns: 250px 1fr; gap: 18px; align-items: center; }
+  .card .note { color: var(--muted); font-size: 13px; }
+  .done { text-align: center; padding: 40px 10px; }
+  .done b { display: block; font-size: 22px; margin-bottom: 8px; }
+  .toast { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); background: var(--panel2);
+    border: 1px solid var(--line); border-radius: 10px; padding: 9px 14px; display: none; z-index: 5; }
+  .toast.show { display: block; }
+
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; height: auto; }
+    #img { max-height: 60vh; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <span class="title">Facing annotation</span>
+  <label>Annotator <input id="who" placeholder="your name" autocomplete="off"></label>
+  <div class="prog"><div class="track"><div class="fill" id="fill"></div></div><span id="count">0 / 0</span></div>
+  <button id="helpBtn" title="Instructions (?)">Instructions</button>
+  <button id="exportBtn">Export JSON</button>
+  <button id="importBtn">Import</button>
+  <input type="file" id="importFile" accept=".json,application/json" hidden>
+</header>
+
+<main id="main">
+  <section class="photo" id="photo">
+    <div class="frame" id="frame"><img id="img" alt=""><div class="box" id="box"></div></div>
+  </section>
+  <aside>
+    <div class="crop" id="crop"><img id="cimg" alt=""><div class="box" id="cbox"></div></div>
+    <div class="desc">Which way is this person's body facing?<b id="desc"></b></div>
+    <div class="pad" id="pad"></div>
+    <div class="cam">
+      <svg width="34" height="18" viewBox="0 0 34 18" aria-hidden="true"><path d="M5 17 L12 6 H22 L29 17 Z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="17" cy="4" r="2.6" fill="currentColor"/></svg>
+      camera (view from above)
+    </div>
+    <div class="row">
+      <button id="backBtn"><kbd>&#9003;</kbd> Back</button>
+      <button id="flag"><kbd>B</kbd> Box is on a different person</button>
+      <button id="hideBtn"><kbd>H</kbd> Hide box</button>
+    </div>
+    <div id="status"></div>
+  </aside>
+</main>
+
+<div class="modal" id="help">
+  <div class="card">
+    <h2>How to label</h2>
+    <div class="grid2">
+      <svg viewBox="0 0 250 250" width="250" height="250" aria-label="top-down diagram">
+        <g fill="none" stroke="#6d6b64" stroke-width="1"><circle cx="125" cy="110" r="78"/></g>
+        <g font-size="11" fill="#ebe8e1" text-anchor="middle">
+          <text x="125" y="22">away from camera</text>
+          <text x="125" y="208">toward camera</text>
+          <text x="26" y="114">left</text><text x="226" y="114">right</text>
+          <text x="46" y="40">away-left</text><text x="204" y="40">away-right</text>
+          <text x="44" y="190">toward-left</text><text x="206" y="190">toward-right</text>
+        </g>
+        <g stroke="#f0b34a" stroke-width="2.2" fill="none" stroke-linecap="round">
+          <path d="M125 110 V40"/><path d="M125 110 V180"/><path d="M125 110 H55"/><path d="M125 110 H195"/>
+          <path d="M125 110 L76 61"/><path d="M125 110 L174 61"/><path d="M125 110 L76 159"/><path d="M125 110 L174 159"/>
+        </g>
+        <circle cx="125" cy="110" r="12" fill="#24282d" stroke="#ebe8e1" stroke-width="1.6"/>
+        <path d="M119 101 L125 92 L131 101" fill="#ebe8e1"/>
+        <g transform="translate(108 222)"><path d="M3 22 L10 9 H24 L31 22 Z" fill="none" stroke="#9c998f" stroke-width="1.6"/><circle cx="17" cy="6" r="3" fill="#9c998f"/></g>
+        <text x="160" y="240" font-size="11" fill="#9c998f">camera</text>
+      </svg>
+      <div>
+        <p>Imagine looking down on the scene from above, with the <b>camera at the bottom</b>. Pick the direction the
+        described person's <b>body</b> faces: <b>away</b> means you see their back, <b>toward camera</b> means they face
+        you, <b>left / right</b> mean the left / right side of the photo (you see them in profile). The diagonals are in
+        between.</p>
+      </div>
+    </div>
+    <ol>
+      <li>Label the person the <b>description</b> refers to. The yellow box is a hint from a grounding model; the zoomed
+        view on the right shows the boxed region.</li>
+      <li>Judge the <b>torso</b> (chest, shoulders, hips), not the head or the gaze: someone can look over their shoulder.</li>
+      <li>If the box is on a different person than the description, press <kbd>B</kbd>, then label the described person if
+        you can tell who it is; otherwise choose <b>Can't tell</b>.</li>
+      <li>Choose <b>Can't tell</b> (<kbd>S</kbd>) when the torso is hidden, the person is too small or blurred, lying in a way
+        that has no clear facing, or you are unsure between directions more than 45&deg; apart. Do not guess.</li>
+      <li>Keys: <kbd>Q</kbd><kbd>W</kbd><kbd>E</kbd> / <kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> / <kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd>
+        follow the layout of the buttons (or numpad 7 8 9 / 4 5 6 / 1 2 3). <kbd>&#9003;</kbd> or <kbd>&larr;</kbd> goes back
+        to change a label, <kbd>&rarr;</kbd> moves forward over labelled items, <kbd>H</kbd> hides the box, <kbd>?</kbd> shows this.</li>
+      <li>Your labels are saved in this browser as you go. When you finish (and now and then as a backup), press
+        <b>Export JSON</b> and move the file to <code>~/cs230-spatial/runs/human_facing/</code>.</li>
+    </ol>
+    <p class="note">About 360 photos; a few seconds each is fine. Take a break whenever you like: closing the page keeps your place.</p>
+    <div class="row"><button id="closeHelp">Start labelling</button></div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const ITEMS = __ITEMS_JSON__;
+const SAMPLE = "__SAMPLE_ID__";
+const PREFIX = "__IMG_PREFIX__";
+const STORE = "facing_annot_" + SAMPLE;
+// pipeline angles: 0 = away from the camera, 90 = facing the right of the photo, 180 = facing the camera
+const DIRS = [
+  {k: "Q", a: 315, lab: "away · left"}, {k: "W", a: 0, lab: "away from camera"}, {k: "E", a: 45, lab: "away · right"},
+  {k: "A", a: 270, lab: "left"}, {k: "S", a: null, lab: "can't tell"}, {k: "D", a: 90, lab: "right"},
+  {k: "Z", a: 225, lab: "toward · left"}, {k: "X", a: 180, lab: "toward camera"}, {k: "C", a: 135, lab: "toward · right"},
+];
+const KEYMAP = {q: "Q", w: "W", e: "E", a: "A", s: "S", d: "D", z: "Z", x: "X", c: "C",
+  "7": "Q", "8": "W", "9": "E", "4": "A", "5": "S", "6": "D", "1": "Z", "2": "X", "3": "C"};
+const ANGLE = Object.fromEntries(DIRS.map(d => [d.k, d.a]));
+
+const $ = id => document.getElementById(id);
+let st = {who: "", labels: {}, cur: 0};
+let shownAt = performance.now(), pendingFlag = false, busy = false;
+
+function load() {
+  try { const s = JSON.parse(localStorage.getItem(STORE) || "null"); if (s && s.labels) st = s; } catch (e) { /* storage unavailable */ }
+}
+function save() {
+  try { localStorage.setItem(STORE, JSON.stringify(st)); return true; }
+  catch (e) { status("Could not save in this browser: export now and then so nothing is lost.", true); return false; }
+}
+function status(msg, err) { const s = $("status"); s.textContent = msg || ""; s.className = err ? "err" : ""; }
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove("show"), 2600); }
+
+function arrow(a) {
+  if (a === null) return '<svg viewBox="0 0 30 30" aria-hidden="true"><circle cx="15" cy="15" r="9" fill="none" stroke="currentColor" stroke-width="1.8"/><text x="15" y="19.5" font-size="12" text-anchor="middle" fill="currentColor">?</text></svg>';
+  return `<svg viewBox="0 0 30 30" aria-hidden="true"><g transform="rotate(${a} 15 15)" stroke="currentColor" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M15 25 V6"/><path d="M9 12 L15 5.5 L21 12"/></g></svg>`;
+}
+function buildPad() {
+  const pad = $("pad");
+  for (const d of DIRS) {
+    const b = document.createElement("button");
+    b.dataset.k = d.k;
+    if (d.a === null) b.className = "unsure";
+    b.innerHTML = arrow(d.a) + `<span class="lab">${d.lab}</span><kbd>${d.k}</kbd>`;
+    b.addEventListener("click", () => choose(d.k));
+    pad.appendChild(b);
+  }
+}
+
+function labelledCount() { return Object.keys(st.labels).length; }
+function render() {
+  const n = ITEMS.length, done = labelledCount();
+  $("fill").style.width = (100 * done / n) + "%";
+  $("count").textContent = `${Math.min(st.cur + 1, n)} / ${n}  ·  ${done} labelled`;
+  if (st.cur >= n) { finished(); return; }
+  $("main").style.display = "";
+  const it = ITEMS[st.cur], L = st.labels[st.cur];
+  $("desc").textContent = it.d;
+  pendingFlag = L ? !!L.wb : false;
+  $("flag").classList.toggle("on", pendingFlag);
+  for (const b of $("pad").children) b.classList.toggle("on", !!L && b.dataset.k === L.k);
+  const [x0, y0, x1, y1] = it.box;
+  Object.assign($("box").style, {left: 100 * x0 + "%", top: 100 * y0 + "%", width: 100 * (x1 - x0) + "%", height: 100 * (y1 - y0) + "%"});
+  const img = $("img");
+  img.onload = () => { layoutCrop(it); status(L ? `Labelled: ${DIRS.find(d => d.k === L.k).lab}${L.wb ? " (box flagged)" : ""}` : ""); };
+  img.onerror = () => status(`Photo not found: ${PREFIX}${it.f}. Run tools/fetch_coco_images.sh first (see the chat).`, true);
+  const same = img.getAttribute("src") === PREFIX + it.f;
+  img.src = PREFIX + it.f;
+  $("cimg").src = PREFIX + it.f;
+  if (same && img.complete && img.naturalWidth) img.onload();
+  shownAt = performance.now();
+  for (const k of [1, 2]) if (ITEMS[st.cur + k]) { const p = new Image(); p.src = PREFIX + ITEMS[st.cur + k].f; }
+}
+function layoutCrop(it) {
+  const img = $("img"), W = img.naturalWidth || it.w, H = img.naturalHeight || it.h;
+  const S = Math.min($("crop").clientWidth, $("crop").clientHeight);
+  const [x0, y0, x1, y1] = it.box;
+  const bw = (x1 - x0) * W, bh = (y1 - y0) * H, side = Math.max(bw, bh) * 1.35 + 8;
+  const cx = (x0 + x1) / 2 * W, cy = (y0 + y1) / 2 * H, ox = cx - side / 2, oy = cy - side / 2, sc = S / side;
+  Object.assign($("cimg").style, {width: W * sc + "px", height: H * sc + "px", left: -ox * sc + "px", top: -oy * sc + "px"});
+  Object.assign($("cbox").style, {left: (x0 * W - ox) * sc + "px", top: (y0 * H - oy) * sc + "px", width: bw * sc + "px", height: bh * sc + "px"});
+}
+function finished() {
+  $("main").style.display = "none";
+  let d = document.querySelector(".done");
+  if (!d) { d = document.createElement("div"); d.className = "done"; document.body.appendChild(d); }
+  d.innerHTML = `<b>All ${ITEMS.length} done — thank you.</b>Press <b>Export JSON</b> and move the file to ~/cs230-spatial/runs/human_facing/.<br><br><button id="revisit">Go back to the last item</button>`;
+  $("revisit").onclick = () => { d.remove(); st.cur = ITEMS.length - 1; save(); render(); };
+}
+
+function choose(k) {
+  if (busy || st.cur >= ITEMS.length) return;
+  const prev = st.labels[st.cur];
+  st.labels[st.cur] = {k, wb: pendingFlag, ms: Math.round(performance.now() - shownAt) + (prev ? prev.ms : 0), t: new Date().toISOString()};
+  st.who = $("who").value.trim();
+  save();
+  const b = [...$("pad").children].find(x => x.dataset.k === k);
+  busy = true;
+  b.classList.add("flash");
+  setTimeout(() => {
+    b.classList.remove("flash");
+    busy = false;
+    st.cur += 1;
+    save();
+    const n = labelledCount();
+    if (n > 0 && n % 60 === 0 && !prev) toast(`${n} labelled — a good moment to Export a backup.`);
+    render();
+  }, 140);
+}
+function back() { if (st.cur > 0) { st.cur -= 1; save(); const d = document.querySelector(".done"); if (d) d.remove(); render(); } }
+function fwd() { if (st.cur < ITEMS.length && st.labels[st.cur]) { st.cur += 1; save(); render(); } }
+function toggleFlag() {
+  pendingFlag = !pendingFlag;
+  $("flag").classList.toggle("on", pendingFlag);
+  const L = st.labels[st.cur];
+  if (L) { L.wb = pendingFlag; save(); }
+}
+
+function exportJSON() {
+  st.who = $("who").value.trim();
+  save();
+  const labels = Object.entries(st.labels).map(([s, L]) => ({slot: +s, id: ITEMS[+s].id, key: L.k, angle: ANGLE[L.k],
+    wrong_box: !!L.wb, ms: L.ms, t: L.t})).sort((a, b) => a.slot - b.slot);
+  const out = {tool: "cs230 facing annotation v1", sample: SAMPLE, annotator: st.who, exported: new Date().toISOString(),
+    n_slots: ITEMS.length, convention: "angle 0 = away from the camera, 90 = facing the right of the photo, 180 = facing the camera; null = can't tell",
+    labels};
+  const blob = new Blob([JSON.stringify(out, null, 1)], {type: "application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `facing_labels_${(st.who || "annotator").replace(/[^A-Za-z0-9_-]+/g, "_")}_${SAMPLE}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  toast(`Exported ${labels.length} labels.`);
+}
+function importJSON(file) {
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (d.sample !== SAMPLE) { status("That file is for a different sample.", true); return; }
+      let n = 0;
+      for (const L of d.labels) { if (ITEMS[L.slot] && ITEMS[L.slot].id === L.id) { st.labels[L.slot] = {k: L.key, wb: !!L.wrong_box, ms: L.ms || 0, t: L.t || ""}; n++; } }
+      if (d.annotator && !$("who").value) $("who").value = d.annotator;
+      st.who = $("who").value.trim();
+      let c = 0; while (c < ITEMS.length && st.labels[c]) c++;
+      st.cur = c; save(); render(); toast(`Imported ${n} labels.`);
+    } catch (e) { status("Could not read that file.", true); }
+  };
+  r.readAsText(file);
+}
+
+function openHelp() { $("help").classList.add("open"); }
+function closeHelp() { $("help").classList.remove("open"); shownAt = performance.now(); }
+
+document.addEventListener("keydown", e => {
+  if (e.target === $("who") || e.metaKey || e.ctrlKey || e.altKey) return;
+  if ($("help").classList.contains("open")) { if (e.key === "Escape" || e.key === "Enter") { closeHelp(); e.preventDefault(); } return; }
+  const k = KEYMAP[e.key.toLowerCase()];
+  if (k) { choose(k); e.preventDefault(); return; }
+  if (e.key === "Backspace" || e.key === "ArrowLeft") { back(); e.preventDefault(); }
+  else if (e.key === "ArrowRight") { fwd(); e.preventDefault(); }
+  else if (e.key.toLowerCase() === "b") { toggleFlag(); e.preventDefault(); }
+  else if (e.key.toLowerCase() === "h") { $("photo").classList.toggle("hidebox"); $("crop").classList.toggle("hidebox"); e.preventDefault(); }
+  else if (e.key === "?") { openHelp(); e.preventDefault(); }
+});
+$("who").addEventListener("change", () => { st.who = $("who").value.trim(); save(); });
+$("backBtn").onclick = back;
+$("flag").onclick = toggleFlag;
+$("hideBtn").onclick = () => { $("photo").classList.toggle("hidebox"); $("crop").classList.toggle("hidebox"); };
+$("helpBtn").onclick = openHelp;
+$("closeHelp").onclick = closeHelp;
+$("exportBtn").onclick = exportJSON;
+$("importBtn").onclick = () => $("importFile").click();
+$("importFile").onchange = e => { if (e.target.files[0]) importJSON(e.target.files[0]); e.target.value = ""; };
+window.addEventListener("resize", () => { if (st.cur < ITEMS.length && $("img").complete) layoutCrop(ITEMS[st.cur]); });
+
+load();
+buildPad();
+$("who").value = st.who || "";
+if (labelledCount() === 0) openHelp();
+render();
+</script>
+</body>
+</html>
