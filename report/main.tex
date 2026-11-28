@@ -77,48 +77,52 @@ geometric map in a VLM and compare learning through it, deriving facing targets 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig_overview}
-  \caption{Overview. (a) A ViewSpatial-Bench question and its geometry from above.
-  (b) Heads on the LoRA-adapted state $h$ predict $p_\phi$ and $p_\theta$; a fixed circular operator
-  ($\circledast$) composes them into $p_{\mathrm{rel}}$ (answer-letter branch omitted). The map can be learned through
-  (blue), used to derive the facing target $\hat\phi$ (green), or used for exact inference, with expert facing where
-  the model is uncertain (orange); uses per configuration in Table~\ref{tab:arms}. Distributions illustrative. Photo: ``dora gir tips til dansker'' by Jon-Eric
-  Mels\ae{}ter (Flickr, CC BY 2.0), via COCO val2017 \#80153; annotations added.}
+  \caption{Overview. (a) A ViewSpatial-Bench question and its top-down geometry. (b) Heads on the LoRA-adapted state
+  $h$ predict $p_\phi$ and $p_\theta$; a fixed circular operator ($\circledast$) composes them into $p_{\mathrm{rel}}$
+  (letter branch omitted). We compare learning through the map (blue: gradients), deriving facing supervision from it
+  (green), and reasoning with it, optionally with cached expert facing if uncertain (orange); $a^{*}$:
+  answer-derived relative target (Section~\ref{sec:objective}). Distributions illustrative; configurations in
+  Table~\ref{tab:arms}. Photo: ``dora gir tips til dansker'' by Jon-Eric Mels\ae{}ter (Flickr, CC BY 2.0);
+  annotations added.}
   \label{fig:overview}
 \end{figure}
 
 \section{Related work}
 \label{sec:related}
-\textbf{Perspective taking in VLMs.} Benchmarks show VLMs struggle with other
+\textbf{Perspective taking in VLMs.} Benchmarks reveal difficulties with other
 viewpoints~\cite{li2025viewspatial, ma2025threedsrbench, wang2026mindcube, jia2026omnispatial}. Explicit-scene
-methods~\cite{lee2025apc, jang2026sympl, wang2026allocentric} apply exact geometry outside the trained
-model; others add orientation tokens or drawn frames~\cite{leonard2026tokens, fan2026orientsam, xiao2026lerf}, learn
-geometric latents~\cite{li2026geoanchor, zhu2026geolatent}, or synthesise data~\cite{chen2024spatialvlm}. In the closest latent
-methods the answer step is learned, and answers may stop depending on them after
-training~\cite{zhu2026geolatent}; ours places an exact map inside the model, making its use the question.
+methods~\cite{lee2025apc, jang2026sympl, wang2026allocentric} transform reconstructed or abstracted scenes before VLM
+reasoning; others add orientation tokens or drawn frames~\cite{leonard2026tokens, fan2026orientsam, xiao2026lerf}, learn
+geometric latents~\cite{li2026geoanchor, zhu2026geolatent}, or synthesise data~\cite{chen2024spatialvlm}.
+Rather than learning how geometry informs answers, we fix the concept-to-direction map and study its
+roles in learning and inference.
 
-\textbf{Concepts and known programs.} Concept bottleneck models~\cite{koh2020cbm} learn the concept-to-label map and
+\textbf{Concepts and known programs.} Concept bottleneck models~\cite{koh2020cbm} learn a concept-to-label map and
 support test-time intervention, including uncertainty-based selection~\cite{chauhan2023interactive,
-shin2023intervention}; neuro-symbolic models train concepts through a known program~\cite{manhaeve2018deepproblog}. Our
-operator is the circular case of the convolution for sums of predicted integers~\cite{desmet2024convoluted}, a known
-operator~\cite{maier2019known}. Downstream labels alone admit reasoning shortcuts~\cite{marconato2023shortcuts}, theory
-characterises when knowledge makes concepts recoverable~\cite{tao2024deciphering}, and abductive learning derives
-pseudo-labels through the knowledge~\cite{dai2019abl, wei2025curabl}; our derived facing target is a
-deterministic case. We compare these uses in matched-label tests and evaluate the learned facing
-against human labels. Unlike choice-content or option-ID shortcuts~\cite{balepur2024artifacts,
-zheng2024mcq}, ours lies in the angular layout of direction options.
+shin2023intervention}; neuro-symbolic learning trains concepts through known programs~\cite{manhaeve2018deepproblog}.
+Our circular cross-correlation applies the convolution of~\cite{desmet2024convoluted} to angular differences, as a
+known operator~\cite{maier2019known}. Answer labels admit reasoning
+shortcuts~\cite{marconato2023shortcuts}, theory characterises when concepts are
+recoverable~\cite{tao2024deciphering}, and abductive learning derives pseudo-labels from
+knowledge~\cite{dai2019abl, wei2025curabl}; our derived facing target is a deterministic instance. We compare these
+roles in matched-label experiments and score the learned facing against human labels.
+
+\textbf{Evaluation shortcuts.} Prior work finds shortcuts in answer choices and option
+identifiers~\cite{balepur2024artifacts, zheng2024mcq}; we identify a geometry-specific instance in the angular
+arrangement of direction options.
 
 \section{Dataset and Evaluation}
 \label{sec:dataset}
 \textbf{Training data.}\label{sec:traindata} We generate 6{,}891 questions on 4{,}000 COCO train2017
-images~\cite{lin2014coco} from RefCOCO and RefCOCO+ referring expressions~\cite{kazemzadeh2014referitgame,
-yu2016refcoco}, with a referred person as the reference. The facing $\phi_T$ comes from the body-orientation detector
+images~\cite{lin2014coco} (disjoint from the test images) from RefCOCO and RefCOCO+ referring expressions~\cite{kazemzadeh2014referitgame,
+yu2016refcoco}, with a referred person as reference. The facing $\phi_T$ comes from the orientation detector
 JointBDOE~\cite{zhou2022jointbdoe} and the bearing $\theta^{*}$ from Depth Pro~\cite{bochkovskiy2025depthpro} depth at
 the annotated boxes. The answer $a^{*}$ is the direction nearest the teacher's relative angle
 $\theta^{T}_{\mathrm{rel}} = (\theta^{*} - \phi_T) \bmod 360^\circ$, the options are the four directions spaced at
 $90^\circ$ that contain it, and a question is kept only if
-$d(\theta^{T}_{\mathrm{rel}}, \theta_{a^{*}}) \le 15^\circ$. The facing target derived from $a^{*}$ and $\theta^{*}$ (Section~\ref{sec:uses}) thus lies within $15^\circ$ of the
-teacher's (median $7.6^\circ$), approximating the teacher rather than the true facing, and the answers carry facing
-information even without explicit facing supervision. Train and test COCO image IDs are disjoint.
+$d(\theta^{T}_{\mathrm{rel}}, \theta_{a^{*}}) \le 15^\circ$. The derived facing target (Section~\ref{sec:uses}) thus lies within $15^\circ$ of the
+teacher's (median $7.6^\circ$), approximating the teacher rather than the true facing, and answers carry facing
+information even without explicit facing supervision.
 
 \textbf{Geometry-balanced evaluation.}\label{sec:debias} We evaluate on the 669 eight-direction relative-direction (P-Rel)
 questions of ViewSpatial-Bench~\cite{li2025viewspatial}, one per COCO val2017 image. The benchmark never uses the gold's $45^\circ$ neighbours as distractors, so the gold's sector spans $90^\circ$ to
