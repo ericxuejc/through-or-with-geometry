@@ -112,24 +112,24 @@ arrangement of direction options.
 
 \section{Dataset and Evaluation}
 \label{sec:dataset}
-\textbf{Training data.}\label{sec:traindata} We generate 6{,}891 questions on 4{,}000 COCO train2017
-images~\cite{lin2014coco}, disjoint from the test images, from RefCOCO and RefCOCO+ referring
-expressions~\cite{kazemzadeh2014referitgame, yu2016refcoco} with a referred person as reference. 
-JointBDOE~\cite{zhou2022jointbdoe} gives the teacher facing $\phi_T$, and Depth Pro~\cite{bochkovskiy2025depthpro}
-depth at the annotated boxes gives the bearing $\theta^{*}$. The answer $a^{*}$ is the direction nearest
+\textbf{Training data.}\label{sec:traindata} From RefCOCO and RefCOCO+ referring
+expressions~\cite{kazemzadeh2014referitgame, yu2016refcoco} we generate 6{,}891 questions on 4{,}000 COCO train2017
+images~\cite{lin2014coco}, with a referred person as reference (image IDs disjoint from the test set).
+JointBDOE~\cite{zhou2022jointbdoe} estimates the teacher facing $\phi_T$; the bearing $\theta^{*}$ is computed from
+Depth Pro~\cite{bochkovskiy2025depthpro} depth at the annotated boxes. The answer $a^{*}$ is the direction nearest
 $\theta^{T}_{\mathrm{rel}} = (\theta^{*} - \phi_T) \bmod 360^\circ$, the options are the four directions spaced at
 $90^\circ$ that contain it, and a question is kept only if $d(\theta^{T}_{\mathrm{rel}}, \theta_{a^{*}}) \le 15^\circ$.
-The derived facing target (Section~\ref{sec:uses}) thus lies within $15^\circ$ of the teacher's (median $7.6^\circ$):
-it approximates the teacher, not the true facing, and answers carry facing information even without explicit facing
-supervision.
+The derived facing target (Section~\ref{sec:uses}) thus lies within $15^\circ$ of the teacher's (median $7.6^\circ$),
+not the true facing, and answers encode the teacher's facing even without explicit facing supervision.
 
-\textbf{Geometry-balanced evaluation.}\label{sec:debias} We evaluate on the 669 eight-direction relative-direction (P-Rel)
-questions of ViewSpatial-Bench~\cite{li2025viewspatial}, one per COCO val2017 image. The benchmark never uses the gold's $45^\circ$ neighbours as distractors, so the gold's sector spans $90^\circ$ to
-$135^\circ$, wider than $90^\circ$ in 458 questions (Figure~\ref{fig:options}); choosing uniformly among the options at
-least $90^\circ$ from all others has an expected accuracy of 62.1\% without the image or the question. Keeping images,
-questions and gold labels, we replace each option set by the four directions spaced at $90^\circ$ that contain the
-gold; the same heuristic falls to 25.0\%. This removes the sector cue only: the options still reveal whether the gold is
-cardinal or diagonal, and a cross-fitted label prior still reaches 37.2\%.
+\textbf{Geometry-balanced evaluation.}\label{sec:debias} We evaluate on the 669 P-Rel questions of
+ViewSpatial-Bench~\cite{li2025viewspatial}, one per COCO val2017 image. The benchmark never uses the gold's
+$45^\circ$ neighbours as distractors, so the gold's sector spans $90^\circ$ to $135^\circ$ (wider than $90^\circ$ in
+458 questions; Figure~\ref{fig:options}) and leaks the answer: choosing uniformly among the options at least
+$90^\circ$ from all others has an expected accuracy of 62.1\% without the image or question. Keeping images, questions and
+golds, we replace each option set by the four directions spaced at $90^\circ$ that contain the gold, as in all main
+comparisons; the heuristic falls to 25.0\%. This removes the angular-layout cue, not all label information: the
+options still reveal whether the gold is cardinal or diagonal, and a cross-fitted label prior reaches 37.2\%.
 
 \begin{wrapfigure}{r}{0.43\linewidth}
   \vspace{-12pt}
@@ -140,14 +140,14 @@ cardinal or diagonal, and a cross-fitted label prior still reaches 37.2\%.
   \label{fig:options}
   \vspace{-10pt}
 \end{wrapfigure}
-\textbf{Concept evaluation and statistics.}\label{sec:human} The author, blind to questions, options and model outputs,
-labelled the torso facing of 300 persons drawn at random from the 551 references that JointBDOE detects (the
-intervention set); 60 blind repeats give an intra-annotator $\kappa = 0.87$~\cite{cohen1960kappa}. A predicted facing
-agrees if within $45^\circ$ of the label; JointBDOE agrees on 97.0\%, a bearing-only prior (best of five body-blind policies, chosen on these labels) on 59.0\%. The labels were
-used during development, so we collected 150 more facing labels under a frozen protocol for held-out concept validation
-(Section~\ref{sec:results}). Differences $A - B$
-average each item's correctness over two seeds and carry paired percentile-bootstrap 95\%
-intervals~\cite{efron1993bootstrap} that ignore seed variation; rules were pre-specified (Appendix~\ref{app:prereg}).
+\textbf{Concept evaluation and statistics.}\label{sec:human} The author labelled the torso facing of 300 random
+persons among the 551 references that JointBDOE detects (the intervention set), blind to questions, options and model
+outputs; 60 blind repeats give an intra-annotator $\kappa = 0.87$~\cite{cohen1960kappa}. A facing prediction (argmax
+bin) agrees if within $45^\circ$ of the label: JointBDOE agrees on 97.0\%, the best of five body-blind, bearing-only
+policies (selected on these labels) on 59.0\%. Since these labels informed development, we froze models and protocol
+before labelling 150 new persons for held-out concept validation (Section~\ref{sec:results}). Differences $A - B$
+average each item's correctness over two seeds, with paired percentile-bootstrap 95\% intervals~\cite{efron1993bootstrap} over items,
+conditional on these seeds; decision rules were fixed in advance (Appendix~\ref{app:prereg}).
 
 \section{Methods}
 \label{sec:methods}
@@ -390,7 +390,7 @@ Table~\ref{tab:readout} varies the token state read by the factor heads. Its tea
 \label{app:data}
 \textbf{Original options.} Under the benchmark's distractor rule the gold's nearest distractor lies $90^\circ$ away in
 604 of the 669 questions and $135^\circ$ away in 65. Under nearest-option assignment the gold's sector spans
-$90^\circ$, $112.5^\circ$ and $135^\circ$ in 211, 261 and 197 questions; with the debiased options it spans $90^\circ$
+$90^\circ$, $112.5^\circ$ and $135^\circ$ in 211, 261 and 197 questions; with the balanced options it spans $90^\circ$
 in all 669. The gold is the only option at least $90^\circ$ from all others in the 197 questions with a $135^\circ$
 sector, which the option-geometry heuristic answers with certainty.
 

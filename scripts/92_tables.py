@@ -134,7 +134,7 @@ def arms_table(d, T):
          r"distribution is formed in training and at inference (direct head, exact composition of the factor heads, or "
          r"learned MLP); every method also trains the VLM's answer letter. Aux and Aux + exact are one trained model read "
          r"two ways. Aux 0\%'s facing head receives no gradient, so its facing is that of an untrained head on the "
-         r"adapted representation. QA: 669 debiased questions; facing: within $45^\circ$ of the human label (300 persons).}",
+         r"adapted representation. QA: 669 geometry-balanced questions; facing: within $45^\circ$ of the human label (300 persons).}",
          r"  \label{tab:armsfull}", r"  \setlength{\tabcolsep}{5pt}",
          r"  \begin{tabular}{@{}lccccrr@{}}", r"    \toprule",
          r"    & \multicolumn{2}{c}{Factor supervision} & \multicolumn{2}{c}{Answer pathway} & \multicolumn{2}{c}{Accuracy} \\",

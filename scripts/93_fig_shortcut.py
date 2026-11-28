@@ -29,7 +29,7 @@ OUT = ROOT / "figures"
 W, H = 13.97, 4.15
 TOP = H - 0.04
 CASES = [("Original options", ["front", "front-right", "right", "back"], "back"),
-         ("Debiased options", ["front", "right", "back", "left"], "back")]
+         ("Balanced options", ["front", "right", "back", "left"], "back")]
 
 PREAMBLE = r"""\documentclass[border=1pt]{standalone}
 \usepackage[T1]{fontenc}
@@ -101,7 +101,7 @@ def dial(L, c, R, options, gold, title):
         L.append(f"\\node[anchor={anchor}, inner sep=1.5pt] at {xy(pt(c, R + 0.04, a))} {{{name}}};")
     L.append(f"\\fill[ink] {xy(c)} circle[radius=0.035];")
     L.append(f"\\node[note, anchor=north] at {xy((c[0], c[1] - R - 0.32))} "
-             f"{{gold sector ${w:.0f}^\\circ$ ({100 * w / 360:.1f}\\%)}};")
+             f"{{sector ${w:.0f}^\\circ$ ({100 * w / 360:.1f}\\% of circle)}};")
     return w
 
 
@@ -163,7 +163,7 @@ def figure(sectors_only=False):
         ("geometry\\\\heuristic", orig, "ink"),
         ("geometry\\\\heuristic", only, "base"),
         ("label prior\\\\(cross-fitted)", prior, "base")],
-        [("original options", 0, 0), ("debiased options", 1, 2)], 70)
+        [("original options", 0, 0), ("balanced options", 1, 2)], 70)
     L += [r"\end{tikzpicture}", r"\end{document}"]
     return "\n".join(L) + "\n"
 
