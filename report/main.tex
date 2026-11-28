@@ -22,7 +22,7 @@
 \usepackage{capt-of}     % \captionof: Table 1 and Figure 3 side by side
 \graphicspath{{figures/}{../figures/}}   % figures/ on Overleaf, ../figures in the repository
 
-\title{Learning Through Geometry, or With It? Geometric Concept Bottlenecks\\ for Visual Perspective Taking in VLMs}
+\title{Learning Through Geometry, or With It?\\ Geometric Concept Bottlenecks\\ for Visual Perspective Taking in VLMs}
 
 \author{%
   Eric Xue \\
@@ -34,38 +34,41 @@
 \maketitle
 
 \begin{abstract}
-Visual perspective taking requires estimating a person's facing and a target's bearing and transforming them into the
-person's frame. The transformation is known exactly, but a vision-language model (VLM) need not learn the intended perceptual
-concepts. We introduce a geometric concept bottleneck in Qwen3-VL-4B: a parameter-free circular composition combines facing and bearing distributions into a separate relative-direction answer branch, so the known relation can be a training pathway, a source of facing targets, or an inference rule. A heuristic that sees only the option geometry reaches an expected 62.1\% on
-ViewSpatial-Bench, so we evaluate with geometry-balanced options (25.0\% for it) and human facing labels.
-With source labels and readout fixed, a facing target derived from the existing answer and bearing labels, with no
-additional facing annotation, raises
-answer accuracy by 7.3\,pp, to 65.8\%, and agreement with human facing labels (within $45^\circ$) by 6.2\,pp, in both training seeds; the facing gain replicates on 150 newly labelled persons under a frozen protocol
-(+5.7\,pp). With both factors supervised, exact inference helps only on average and training through the map adds
-no detectable gain. Without explicit facing supervision, the facing beats a bearing-only prior at 4B but not reliably at 2B: a correct rule does not secure the intended concept.
+Visual perspective taking involves estimating a person's facing and a target's bearing, then expressing the bearing
+in the person's frame. Although this transformation is known exactly, its perceptual inputs must be learned. We
+introduce a geometric concept bottleneck in \mbox{Qwen3-VL-4B}, where a parameter-free circular operator composes
+predicted facing and bearing distributions in a separate answer branch, and compare three uses of the known relation:
+learning through it, deriving supervision from it, and reasoning with it. We identify an option-geometry shortcut in
+ViewSpatial-Bench's relative-direction task: a heuristic using neither the image nor the question achieves an
+expected 62.1\%, which geometry-balanced options reduce to chance (25.0\%). With source labels, relative targets and
+readout fixed, a facing target derived from existing answer and bearing labels, without additional facing annotation,
+raises answer accuracy by 7.3\,pp (to 65.8\%) and agreement with human facing labels by 6.2\,pp, both positive in
+each seed; the facing gain replicates on 150 newly labelled persons under a frozen protocol (+5.7\,pp). With both
+factors supervised, training through the map adds no detectable gain and exact inference helps only on average.
+Without explicit facing supervision, facing learned through the map outperforms a bearing-only prior at 4B but not
+reliably at 2B. Exact geometry constrains computation without guaranteeing the intended perceptual concepts.
 \end{abstract}
 
 \section{Introduction}
 \label{sec:intro}
-Asked ``From this man's perspective, where is the dog?'' (Figure~\ref{fig:overview}a), a person combines two
-perceptual judgements, which way the man faces and where the dog lies, with a rule known exactly: the dog's direction
-in his frame is its bearing minus his facing. VLMs remain weak at such visual perspective
-taking~\cite{li2025viewspatial, ma2025threedsrbench}; in our preliminary MultihopSpatial experiments~\cite{lee2026multihopspatial}, perspective-anchored
-questions trailed camera-anchored ones even after fine-tuning (66.5\% vs.\ 77.1\%). Perspective taking thus isolates a general problem:
-a correct reasoning rule does not guarantee correct perceptual concepts.
-
-We build a VLM in which one known map is a gradient pathway, a source of targets and an inference rule
-(Figure~\ref{fig:overview}b). Since wrong concepts can still yield right answers~\cite{marconato2023shortcuts}, we ask how
-each use affects accuracy and the validity of the learned facing. We contribute:
+Consider the question ``From this man's perspective, where is the dog?'' (Figure~\ref{fig:overview}a). Geometrically,
+it requires two perceptual quantities, the man's facing and the dog's bearing, whose difference gives the dog's
+direction in his frame. VLMs remain weak at such perspective taking~\cite{li2025viewspatial, ma2025threedsrbench}: in
+our preliminary MultihopSpatial experiments~\cite{lee2026multihopspatial}, perspective-anchored questions trailed
+camera-anchored ones even after fine-tuning (66.5\% vs.\ 77.1\%). The rule is thus known, but its perceptual inputs must be learned, and a correct relative direction can result from
+incorrect estimates of both factors~\cite{marconato2023shortcuts}. Rather than asking only whether geometry improves
+accuracy, we ask how it should enter learning and whether the factors acquire their intended meaning. We place one
+exact map inside a VLM and compare, at matched labels, learning through it, deriving facing targets from it, and
+reasoning with it (Figure~\ref{fig:overview}b). We contribute:
 \begin{itemize}
   \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}\setlength{\topsep}{1pt}
-  \item \textbf{Method.} A geometric concept bottleneck for VLM perspective taking: option-independent facing and
-        bearing distributions
-        composed exactly into the answer, trainable with facing targets derived from answer and bearing labels, and correctable by expert factor replacement.
-  \item \textbf{Evaluation.} An option-geometry shortcut in ViewSpatial-Bench, a protocol removing it, and 450 human facing labels (150 under a frozen protocol).
-  \item \textbf{Analysis.} Matched-label comparisons: derived targets improve answers and facing agreement in both
-        seeds, exact inference only on average; through-map training adds no detectable gain once factors are supervised; facing recovery without explicit facing supervision varies by size
-        and seed.
+  \item \textbf{Evaluation.} An option-geometry shortcut in ViewSpatial-Bench, a protocol that removes this cue, and
+        450 human facing labels (150 under a frozen protocol).
+  \item \textbf{Method.} A geometric concept bottleneck with option-independent facing and bearing distributions,
+        exact composition, derived facing targets and factor-level intervention.
+  \item \textbf{Findings.} Derived facing targets improve answers and facing agreement in both seeds; training
+        through the map adds no detectable gain once both factors are supervised; facing recovery without explicit
+        facing supervision varies with size and seed.
 \end{itemize}
 \newpage % page 1 ends with the contributions (keeps the first-page footnote from shifting page 2)
 
