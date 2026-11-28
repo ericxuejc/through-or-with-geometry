@@ -153,50 +153,51 @@ conditional on these seeds; rules were fixed in advance (Appendix~\ref{app:prere
 \section{Methods}
 \label{sec:methods}
 \subsection{Geometric concept bottleneck}
-Let $\theta_a \in \{0^\circ, 45^\circ, \dots, 315^\circ\}$ be the eight directions of a person's frame, clockwise from
-\textit{front}. An example has an image $I$, a question $q$ naming a reference person and a target, and four options
-$\mathcal{A}$. Measuring angles from above, clockwise from the camera's optical axis, let $\phi$ be the person's facing
-and $\theta$ the target's bearing from the person; then
+Let $\theta_a \in \{0^\circ, 45^\circ, \dots, 315^\circ\}$ be the angle of option $a$ in the person's frame, clockwise
+from \textit{front}. An example has an image $I$, a question $q$ naming a reference person and a target, and four
+options $\mathcal{A}$. Measuring angles from above, clockwise from the camera's optical axis, let $\phi$ be the
+person's facing and $\theta$ the target's bearing from the person; for known angles,
 \begin{equation}
   \theta_{\mathrm{rel}} = (\theta - \phi) \bmod 360^\circ, \qquad
   a_{\mathrm{geom}} = \arg\min_{a \in \mathcal{A}} d(\theta_{\mathrm{rel}}, \theta_a),
   \label{eq:task}
 \end{equation}
 with $d$ the circular distance and $a^{*}$ the labelled answer; $\phi$ and $\theta$ are latent. We fine-tune
-Qwen3-VL-4B-Instruct~\cite{bai2025qwen3vl} with LoRA~\cite{hu2022lora} (rank 16, $\alpha = 32$; vision encoder and base
-weights frozen) and read the last-layer state $h$ of the question's final token, which precedes the options. Two heads
-(LayerNorm and a linear layer) map $h$ to distributions $p_\phi$ and $p_\theta$ over $K = 16$ bins of $22.5^\circ$. If
-facing and bearing are independent given $h$, the binned relative angle has the exact distribution
+Qwen3-VL-4B-Instruct~\cite{bai2025qwen3vl} with LoRA~\cite{hu2022lora} (rank 16, $\alpha = 32$) and read the last-layer state $h$ of the question's final token, before the options. Two heads
+(LayerNorm, linear) map $h$ to distributions $p_\phi$ and $p_\theta$ over $K = 16$ bins of $22.5^\circ$.
+Under this factorisation, the relative angle has the exact distribution
 \begin{equation}
   p_{\mathrm{rel}}[k] = \sum_{j=0}^{K-1} p_\phi[j]\; p_\theta[(k+j) \bmod K],
   \label{eq:compose}
 \end{equation}
-a parameter-free, differentiable circular cross-correlation whose gradient reaches each facing bin weighted by the
-predicted bearing and which keeps multimodal facings (e.g.\ front/back). Options are scored by the mass of their
-decision sectors: the factors never see the options, only this readout does. The bottleneck constrains this geometric
-branch; the VLM keeps its own answer-letter prediction.
+a parameter-free, differentiable circular cross-correlation that passes relative-direction supervision to both heads
+without collapsing either distribution to a point estimate. Options are scored by their decision-sector mass:
+the factor heads are option-independent, and only this readout uses the options. The bottleneck constrains this
+geometric branch; the VLM keeps its answer-letter prediction.
 
-\textbf{What the map does not determine.} A relative label leaves the joint rotation $(\phi + \delta, \theta + \delta)$
-free, so right answers fit wrong concepts~\cite{marconato2023shortcuts}; a bearing label removes it, but given the bearing a discrete answer confines the facing only to a sector
-($90^\circ$ for balanced options), and even under these constraints optimisation need not recover the intended
-concepts.
+\textbf{What the map does not determine.} A relative label is invariant to joint rotations $(\phi + \delta, \theta +
+\delta)$, so correct answers admit incorrect concepts~\cite{marconato2023shortcuts}. Fixing the bearing removes this
+ambiguity, but a discrete answer confines the facing only to a sector ($90^\circ$ for balanced options), and even under
+these constraints optimisation need not recover the intended concepts.
 
 \subsection{Three uses of the map}
 \label{sec:uses}
-\textbf{Learning through the map} (PTF, perception--transformation factorisation) places the answer loss on
-$p_{\mathrm{rel}}$, so its gradient reaches both heads through Equation~\ref{eq:compose}; without explicit facing supervision
-(PTF~0\%) it is the facing head's only direct gradient. Two controls separate where the answer loss enters from how the
-factors combine: \emph{Aux} puts it on a separate direct head, and \emph{MLP} replaces Equation~\ref{eq:compose} by a
-learned combiner (one hidden layer of 256 GELU units). \textbf{Supervising with the map} (PSD, pseudo-facing
-supervision) turns the bearing label and the answer into the facing target
+\textbf{Learning through the map} (PTF, perception--transformation factorisation) applies the relative-direction loss to
+$p_{\mathrm{rel}}$, passing supervision to both heads through Equation~\ref{eq:compose}; without explicit facing
+supervision (PTF~0\%) it is the only loss directly updating the facing head. Two controls separate the supervision
+pathway from the composition rule: \emph{Aux} predicts the relative direction with a direct head, and
+\emph{MLP} replaces Equation~\ref{eq:compose} by a learned combiner (one hidden layer of 256 GELU units).
+\textbf{Deriving supervision from the map} (PSD, pseudo-facing supervision) turns the bearing label and the answer into
+the facing target
 \begin{equation}
   \hat\phi = (\theta^{*} - \theta_{a^{*}}) \bmod 360^\circ ,
   \label{eq:psd}
 \end{equation}
-the centre of the feasible sector, added to a direct head (PSD-Aux) or to PTF~0\% (PSD-PTF), which thus keeps PTF~0\%'s source labels and relative target. \textbf{Reasoning with the map} composes the factors by Equation~\ref{eq:compose}
-at inference, also for a model trained with a direct head (Aux + exact), and enables factor-level intervention: under a
-budget $b$, the facings with the highest normalised entropy (or a random subset) are replaced by stored predictions of an
-expert (JointBDOE) and recomposed with the model's own $p_\theta$.
+the centre of the feasible facing sector, supervising the facing head of Aux~0\% (PSD-Aux) or PTF~0\% (PSD-PTF);
+PSD-PTF thus adds only a facing loss, keeping PTF~0\%'s source labels, relative target and readout. \textbf{Reasoning
+with the map} applies Equation~\ref{eq:compose} at inference, also to Aux (Aux + exact), and enables factor-level
+intervention: under budget $b$, the facings with the highest normalised entropy (or a random subset) are replaced by
+cached JointBDOE facings, recomposed with the model's $p_\theta$.
 
 \subsection{Training objective}
 \label{sec:objective}
@@ -206,14 +207,15 @@ Every configuration minimises
               + \lambda_{\mathrm{rel}} \mathcal{L}_{\mathrm{rel}},
 \end{equation}
 where $\mathcal{L}_{\mathrm{letters}}$ is the cross-entropy of the VLM's answer letter and each $\lambda$ is $0.25$ if
-the configuration uses the term and $0$ otherwise. The other terms are cross-entropies against Gaussian soft targets over
-the bins ($\sigma = 15^\circ$): $\mathcal{L}_\phi$ against $\phi_T$, or $\hat\phi$ for PSD; $\mathcal{L}_\theta$ against
-$\theta^{*}$; $\mathcal{L}_{\mathrm{rel}}$ against $\theta^{*}_{\mathrm{rel}}$ on the configuration's answer pathway,
-where $\theta^{*}_{\mathrm{rel}}$ is the teacher's $(\theta^{*} - \phi_T) \bmod 360^\circ$ for Direct and the
-configurations with teacher facing labels (so Direct and Aux differ only in the factor heads and losses), and
-$\theta_{a^{*}}$ for those without explicit facing supervision or with derived targets (so PTF~0\% and PSD-PTF share it).
-We train for one epoch with AdamW (learning rate $10^{-4}$ for LoRA and $10^{-3}$ for the heads, effective batch size
-4), with hyperparameters fixed across configurations; the 2B replication changes only the backbone (103 recorded runs with evaluation, about 116 L4 GPU-hours; Appendix~\ref{app:impl}).
+the configuration uses the term and $0$ otherwise. The other terms are cross-entropies against circular Gaussian soft
+targets over the bins ($\sigma = 15^\circ$): $\mathcal{L}_\phi$ against $\phi_T$, or $\hat\phi$ for PSD;
+$\mathcal{L}_\theta$ against $\theta^{*}$; $\mathcal{L}_{\mathrm{rel}}$ against $\theta^{*}_{\mathrm{rel}}$ on the
+configuration's relative-direction pathway, where $\theta^{*}_{\mathrm{rel}}$ is the teacher's $(\theta^{*} - \phi_T)
+\bmod 360^\circ$ for Direct and the configurations with teacher facing labels (so Direct and Aux differ only in the
+factor heads and losses), and $\theta_{a^{*}}$ for those without explicit facing supervision or with derived targets
+(so PTF~0\% and PSD-PTF share it). We train for one epoch with AdamW (learning rate $10^{-4}$ for LoRA and $10^{-3}$
+for the heads, effective batch size 4), with hyperparameters fixed across configurations; the 2B replication uses the
+same setup (103 runs, about 116 L4 GPU-hours; Appendix~\ref{app:impl}).
 
 \section{Experiments and Results}
 \label{sec:results}
@@ -228,8 +230,8 @@ Table~\ref{tab:arms} lists the configurations we explored and Table~\ref{tab:cor
     \vspace{0pt}
     \centering
     \includegraphics[width=\linewidth]{fig_intervention}
-    \captionof{figure}{Expert intervention (551 persons): QA as stored JointBDOE facings replace the most uncertain
-    (solid) or random (dashed) ones; +4.0: the gap between the models at a 25\% budget.}
+    \captionof{figure}{Expert intervention (551 persons): QA as cached JointBDOE facings replace the most uncertain
+    (solid) or random (dashed) ones; +4.0\,pp: gap between the solid curves at a 25\% budget.}
     \label{fig:results}
   \end{minipage}
 \end{figure}
