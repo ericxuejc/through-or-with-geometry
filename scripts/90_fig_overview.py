@@ -302,7 +302,7 @@ def panel_b(L, ex, pb, pf, pr, BIN):
     yi = (gy0 + gy1) / 2
     ix0, ix1 = O[0] - 1.06, O[0] + 1.06
     L.append(f"\\draw[sup, line width=0.6pt] {xy((ix0, gy0))} rectangle {xy((ix1, gy1))};")
-    L.append(f"\\node[align=center, text=sup] at {xy(((ix0 + ix1) / 2, yi))} {{inverse-derived\\\\[-1pt]facing label}};")
+    L.append(f"\\node[align=center, text=sup] at {xy(((ix0 + ix1) / 2, yi))} {{derived\\\\[-1pt]facing target}};")
     L.append(f"\\draw[supP] {xy((gx0, yi))} -- {xy((ix1, yi))};")
     L.append(f"\\draw[supP] {xy((ix0, yi))} -| {xy((cx, yF - R - 0.06))};")
     L.append(f"\\node[text=sup, anchor=north] at {xy(((ix0 + ix1) / 2, gy0 - 0.02))} "
@@ -342,7 +342,7 @@ def figure(ex, aspect):
     # the example must agree with the task's definitions
     assert max(options, key=probs.get) == gold, f"GATE FAILED: the illustrative readout {probs} is not the gold"
     assert min(options, key=lambda o: adist(D8[o], theta - phi)) == gold, "GATE FAILED: the geometry is not the gold"
-    assert adist((theta - D8[gold]) % 360, phi) < BIN, "GATE FAILED: the inverse-derived label is far from phi"
+    assert adist((theta - D8[gold]) % 360, phi) < BIN, "GATE FAILED: the derived facing target is far from phi"
     assert {D8[o] % 90 for o in options} == {D8[gold] % 90} and len(set(options)) == 4, "options are not a cross"
     L = [PREAMBLE, f"\\useasboundingbox (0,0) rectangle ({W},{H});"]
     panel_a(L, ex, aspect)

@@ -77,33 +77,35 @@ geometric map in a VLM and compare learning through it, deriving facing targets 
 \begin{figure}[t]
   \centering
   \includegraphics[width=\linewidth]{fig_overview}
-  \caption{Overview. (a) A ViewSpatial-Bench question (solid box: reference; dashed: target) and its geometry from above.
-  (b) Heads on the LoRA-adapted state $h$ predict $p_\phi$ and $p_\theta$,
-  composed by a fixed operator ($\circledast$; answer-letter branch omitted): learning through (blue), supervising with
-  the derived $\hat\phi$ (green), intervening with (orange). Angles and distributions illustrative; the $a^{*}$ arrow: answer-derived relative supervision ($\theta_{a^{*}}$). Photo: ``dora gir tips til dansker'' by Jon-Eric
-  Mels\ae{}ter (Flickr, CC BY 2.0), via COCO val2017 \#80153; annotations added. Uses enabled per configuration (Table~\ref{tab:arms}).}
+  \caption{Overview. (a) A ViewSpatial-Bench question and its geometry from above.
+  (b) Heads on the LoRA-adapted state $h$ predict $p_\phi$ and $p_\theta$; a fixed circular operator
+  ($\circledast$) composes them into $p_{\mathrm{rel}}$ (answer-letter branch omitted). The map can be learned through
+  (blue), used to derive the facing target $\hat\phi$ (green), or used for exact inference, with expert facing where
+  the model is uncertain (orange); uses per configuration in Table~\ref{tab:arms}. Distributions illustrative. Photo: ``dora gir tips til dansker'' by Jon-Eric
+  Mels\ae{}ter (Flickr, CC BY 2.0), via COCO val2017 \#80153; annotations added.}
   \label{fig:overview}
 \end{figure}
 
 \section{Related work}
 \label{sec:related}
-\textbf{Perspective taking in VLMs.} Benchmarks find VLMs weak at reasoning about other
-viewpoints~\cite{li2025viewspatial, ma2025threedsrbench, wang2026mindcube, jia2026omnispatial}. Remedies transform an
-explicit scene~\cite{lee2025apc, jang2026sympl, wang2026allocentric}, add orientation tokens or drawn frames~\cite{leonard2026tokens,
-fan2026orientsam, xiao2026lerf}, learn geometric latents~\cite{li2026geoanchor,
-zhu2026geolatent}, or synthesise data~\cite{chen2024spatialvlm}. In the latent methods closest to ours the step to the answer is learned, and answers
-can stop depending on the latents after training~\cite{zhu2026geolatent}; in ours it is a fixed, exact map, so how the map is used becomes the question.
+\textbf{Perspective taking in VLMs.} Benchmarks show VLMs struggle with other
+viewpoints~\cite{li2025viewspatial, ma2025threedsrbench, wang2026mindcube, jia2026omnispatial}. Explicit-scene
+methods~\cite{lee2025apc, jang2026sympl, wang2026allocentric} apply exact geometry outside the trained
+model; others add orientation tokens or drawn frames~\cite{leonard2026tokens, fan2026orientsam, xiao2026lerf}, learn
+geometric latents~\cite{li2026geoanchor, zhu2026geolatent}, or synthesise data~\cite{chen2024spatialvlm}. In the closest latent
+methods the answer step is learned, and answers may stop depending on them after
+training~\cite{zhu2026geolatent}; ours places an exact map inside the model, making its use the question.
 
-\textbf{Concepts and known programs.} Classical concept bottleneck models~\cite{koh2020cbm} learn the concept-to-label
-map and support test-time intervention, including uncertainty-based selection~\cite{chauhan2023interactive,
-shin2023intervention}. Neuro-symbolic models train concepts through a known program~\cite{manhaeve2018deepproblog}; our
-composition is the circular case of a convolution used for sums of predicted integers~\cite{desmet2024convoluted}, a
-known operator~\cite{maier2019known}. Downstream labels alone admit reasoning shortcuts~\cite{marconato2023shortcuts},
-theory characterises when knowledge makes concepts recoverable~\cite{tao2024deciphering}, and abductive learning derives
-concept pseudo-labels through the knowledge~\cite{dai2019abl, wei2025curabl}, of which our derived facing target is a
-deterministic, geometric case. We compare these uses in matched-label experiments and evaluate the learned facing against human annotations.
-Unlike choice-content or option-ID shortcuts~\cite{balepur2024artifacts, zheng2024mcq}, ours lies in the angular
-layout of direction options.
+\textbf{Concepts and known programs.} Concept bottleneck models~\cite{koh2020cbm} learn the concept-to-label map and
+support test-time intervention, including uncertainty-based selection~\cite{chauhan2023interactive,
+shin2023intervention}; neuro-symbolic models train concepts through a known program~\cite{manhaeve2018deepproblog}. Our
+operator is the circular case of the convolution for sums of predicted integers~\cite{desmet2024convoluted}, a known
+operator~\cite{maier2019known}. Downstream labels alone admit reasoning shortcuts~\cite{marconato2023shortcuts}, theory
+characterises when knowledge makes concepts recoverable~\cite{tao2024deciphering}, and abductive learning derives
+pseudo-labels through the knowledge~\cite{dai2019abl, wei2025curabl}; our derived facing target is a
+deterministic case. We compare these uses in matched-label tests and evaluate the learned facing
+against human labels. Unlike choice-content or option-ID shortcuts~\cite{balepur2024artifacts,
+zheng2024mcq}, ours lies in the angular layout of direction options.
 
 \section{Dataset and Evaluation}
 \label{sec:dataset}
