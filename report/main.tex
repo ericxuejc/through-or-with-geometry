@@ -219,7 +219,9 @@ same setup (103 runs, about 116 L4 GPU-hours; Appendix~\ref{app:impl}).
 
 \section{Experiments and Results}
 \label{sec:results}
-Table~\ref{tab:arms} lists the configurations we explored and Table~\ref{tab:core} the controlled differences. Zero-shot, Qwen3-VL-4B answers 24.2\%, below the 37.2\% label prior; every fine-tuned one exceeds both.
+Tables~\ref{tab:arms} and~\ref{tab:core} report the configurations and the controlled differences. On balanced
+questions, zero-shot Qwen3-VL-4B reaches 24.2\% accuracy, below the 37.2\% label prior; all fine-tuned configurations
+exceed both.
 
 \begin{figure}[t]
   \begin{minipage}[t]{0.57\linewidth}
@@ -236,38 +238,48 @@ Table~\ref{tab:arms} lists the configurations we explored and Table~\ref{tab:cor
   \end{minipage}
 \end{figure}
 
-\textbf{Where does known geometry help?} With teacher labels for both factors, adding factor heads and losses to a direct
-head raises QA by 3.4\,pp, and reading the same model through Equation~\ref{eq:compose} adds 2.7\,pp, though neither gain holds in both
-training seeds (Table~\ref{tab:seeds}): Aux + exact
-(66.9\%) is the most accurate in Table~\ref{tab:arms}, 6.1\,pp [3.3, 8.9] above Direct (post hoc, whole configurations). Training through the map adds no detectable gain (PTF $-$ (Aux + exact) $= -1.2$\,pp), and PTF $-$ Aux (primary) is inconclusive.
+\textbf{Where does known geometry help?} With teacher labels for both factors, adding factor heads and losses to a
+direct head raises mean QA by 3.4\,pp, and exact readout of the same trained model adds 2.7\,pp, though neither gain is
+positive in both seeds (Table~\ref{tab:seeds}). Aux + exact is the most accurate configuration in Table~\ref{tab:arms}
+(66.9\%), 6.1\,pp [3.3, 8.9] above Direct (post hoc, whole configurations). Training through the map adds no detectable
+gain over exact inference alone ($-1.2$\,pp), and the primary PTF $-$ Aux comparison is inconclusive.
 
-\textbf{Does the exact map recover meaningful factors?} Without explicit facing supervision, the exact map beats a
-learned combiner at both model sizes: PTF~0\%'s facing agrees with the human labels 44.5\,pp more often than MLP~0\%'s
-at 4B (76.8\% vs.\ 36.7\% within one training launch) and 31.2\,pp more at 2B. The combiner falls below the bearing-only
-prior yet MLP~0\% answers 49.8\%, above the label prior: accuracy does not reveal what a factor means, consistent with
-reasoning shortcuts. Beating the prior, however, holds only at 4B
-(81.2\%, +22.2\,pp); in the pre-specified 2B replication PTF~0\% reaches 60.2\%, not reliably above it. Clause or entity readouts did not improve this agreement ($-0.7$, $-2.2$\,pp; with teacher labels both raised it),
-though the clause readout raised QA by 4.3\,pp, and each collapsed in one of three seeds (Appendix~\ref{app:readout}).
+\textbf{Can exact geometry recover facing without explicit supervision?} Without explicit facing supervision, PTF~0\%
+exceeds MLP~0\% in human facing agreement by 44.5\,pp at 4B (40.1\,pp within one training launch) and 31.2\,pp at 2B.
+Yet MLP~0\% reaches 49.8\% QA, above the label prior, while its facing falls below the bearing-only prior: accuracy
+does not reveal what a factor means, consistent with reasoning shortcuts. PTF~0\% reliably exceeds this prior at 4B
+(81.2\%, +22.2\,pp) but not in the pre-specified 2B replication (60.2\%, +1.2\,pp). Clause and entity readouts do not
+improve mean facing agreement without facing supervision; the clause readout raises QA by 4.3\,pp, but both collapse in
+one of three seeds (Appendix~\ref{app:readout}).
 
 \input{tables/table_core_main}
 
-\textbf{The same information as an explicit target.} PSD-PTF adds only the derived facing loss to PTF~0\%, with the
-same source labels, relative target and readout, and no additional annotation. It raises QA by 7.3\,pp, to 65.8\% (pre-specified as a non-inferiority test against PTF~0\%), and facing agreement
-by 6.2\,pp, to 87.3\%, close to teacher-supervised PTF (65.7\%, 89.7\%); both gains hold in each seed. On 150 fresh persons, labelled blind under a frozen protocol, the facing gain replicates (+5.7\,pp [1.3, 10.3];
-Table~\ref{tab:fresh}). It also exceeds Direct by 5.0\,pp [1.9, 8.0] (post hoc). PSD-Aux gains 6.7\,pp in QA (different readout) and 4.0\,pp in facing, inconclusive under its pre-specified 5\,pp gain rule. The same labels thus help more as an explicit target than through the map alone, for derived targets within $15^\circ$ of the teacher. Aux + exact, best in Table~\ref{tab:arms}, uses teacher facing labels; PSD-PTF tests matched information.
+\textbf{Same information, explicit supervision.} PSD-PTF adds only the derived facing loss to PTF~0\%, holding source
+labels, relative target and readout fixed, without additional facing annotation. QA rises by 7.3\,pp to 65.8\%,
+satisfying the pre-specified non-inferiority criterion, and facing agreement rises by 6.2\,pp to 87.3\%; both gains are
+positive in each seed. On 150 newly labelled persons under a frozen protocol, the facing gain replicates (+5.7\,pp
+[1.3, 10.3]; Table~\ref{tab:fresh}). PSD-PTF also exceeds Direct by 5.0\,pp [1.9, 8.0] (post hoc). PSD-Aux gains
+6.7\,pp in QA with a different readout, but its 4.0\,pp facing gain is inconclusive under the pre-specified 5\,pp
+criterion. Explicit facing supervision thus improves learning beyond the through-map objective alone, from the same
+source information and under our $15^\circ$ generator filter.
 
-\textbf{Factor-level correction and transfer.} With both models read through
-Equation~\ref{eq:compose} (PSD-Aux included), replacing facings with the expert's helps both, and
-uncertainty-first selection beats random replacement at every intermediate budget (Figure~\ref{fig:results}). At 25\% it
-gains 3.1\,pp for both PTF~0\% and PSD-Aux, equivalent within the pre-specified $\pm 3$\,pp margin; PSD-Aux ends 4.0\,pp higher despite equivalent selection gains. On 245 3DSRBench questions~\cite{ma2025threedsrbench}, used during development but never for training,
-PTF~0\%'s readout beats its constant-facing variant by 19.8\,pp but not reliably Aux~0\%'s letters (+3.2\,pp
-[$-1.6$, 7.9]; Appendix~\ref{app:transfer}): facing signals transfer; no method-level gain is shown.
+\textbf{Factor-level correction and transfer.} With both models using exact readout, cached expert facing improves QA,
+and uncertainty-first replacement beats random replacement at every tested intermediate budget
+(Figure~\ref{fig:results}). At 25\%, both models gain 3.1\,pp over random replacement, equivalent within the
+pre-specified $\pm 3$\,pp margin, although PSD-Aux reaches 4.0\,pp higher final accuracy. On 245 3DSRBench
+questions~\cite{ma2025threedsrbench}, used during development but never for training, PTF~0\% beats its constant-facing
+variant by 19.8\,pp but not reliably Aux~0\%'s letters (+3.2\,pp [$-1.6$, 7.9]; Appendix~\ref{app:transfer}):
+predicted facing remains useful for transfer, but a method-level advantage is not established.
 
 \section{Conclusion, Future Work and Code}
-In our setting, known geometry had distinct roles. As an exact inference rule it improved mean accuracy, though not in both seeds; turned into explicit facing targets from existing labels it improved both answers and
-agreement with human facing labels, also on top of training through the map and on newly collected labels; as an extra gradient pathway it added no detectable gain once
-both factors were supervised. Without explicit facing supervision, question-state PTF exceeded the bearing-only prior at 4B but not reliably at 2B. Limits are the $15^\circ$ generator filter,
-facing labels from one annotator, bearing semantics not validated by humans, and one model family; uncertainty-aware targets that keep the sector ambiguity, tested on other annotators and models, are a natural next step.
+Known geometry constrains how perceptual factors combine, not necessarily what they represent. In our setting,
+explicit facing targets derived from existing labels improve answers and human facing agreement, the latter replicated
+on newly collected labels. Exact inference helps on average; training through the map adds no detectable gain once
+both factors are supervised. Without explicit facing supervision, facing learned through the map exceeds the
+bearing-only prior at 4B but not reliably at 2B. Reliable evaluation therefore requires assessing concepts as well as
+answers. Limits include the $15^\circ$ generator filter, a single annotator, bearing semantics not validated by humans,
+a fixed training budget and one model family; future work should test uncertainty-aware targets and concept recovery
+under broader data, annotation and model conditions.
 
 Code is available at: \url{https://github.com/ericxuejc/through-or-with-geometry}.
 

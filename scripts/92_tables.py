@@ -215,9 +215,9 @@ def core_table(T):
     keep = [g for g in groups if not g[0].startswith("Overall")]
     keep[-1] = (keep[-1][0], keep[-1][1][:1])                      # intervention: the pre-specified selection gain only
     M = [r"\begin{table}[t]", r"  \centering", r"  \small",
-         r"  \caption{Controlled comparisons $A - B$ with paired 95\% bootstrap intervals over test items, which do not cover "
-         r"seed variation; differences across blocks are not additive. $^{\dagger}$Pre-specified primary (Appendix~\ref{app:prereg}); $^{\ddagger}$the "
-         r"readout also differs. Full table in Appendix~\ref{app:full}.}",
+         r"  \caption{Controlled comparisons $A - B$ with paired 95\% bootstrap intervals over test items, conditional on "
+         r"the tested seeds; differences across blocks are not additive. $^{\dagger}$Pre-specified primary (Appendix~\ref{app:prereg}); $^{\ddagger}$the "
+         r"readout also differs. Selection gain: uncertainty-first minus random accuracy. Full table in Appendix~\ref{app:full}.}",
          r"  \label{tab:core}", r"  \setlength{\tabcolsep}{7pt}",
          r"  \begin{tabular}{@{}lrr@{}}", r"    \toprule",
          r"    Comparison & $\Delta$ QA (pp) & $\Delta$ Facing (pp) \\"]
