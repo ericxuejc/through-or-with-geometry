@@ -411,7 +411,7 @@ pre-specified primary comparison F1 of the later fresh check (Table~\ref{tab:fre
 
 \subsection{Factor readout and training stability}
 \label{app:readout}
-Table~\ref{tab:readout} varies the token state read by the factor heads. Its teacher-supervised question-state run (86.2\% facing, 67.6\% QA) re-trains the PTF configuration of Table~\ref{tab:arms} (89.7\% facing, 65.7\% QA) in the same launch as PTF 0\% of that table, with the same code, data and seeds; the two runs differ in the facing labels and, as in Section~\ref{sec:objective}, in the relative target that follows from them. Without explicit facing supervision, the clause and entity readouts each collapse to a constant facing in one of three seeds (Figure~\ref{fig:collapse}); no collapse was observed in the three tested question-state runs,
+Table~\ref{tab:readout} varies the token state read by the facing head; the bearing head always reads the question state. Its teacher-supervised question-state run (86.2\% facing, 67.6\% QA) re-trains the PTF configuration of Table~\ref{tab:arms} (89.7\% facing, 65.7\% QA) in the same launch as PTF 0\% of that table, with the same code, data and seeds; the two runs differ in the facing labels and, as in Section~\ref{sec:objective}, in the relative target that follows from them. Without explicit facing supervision, the clause and entity readouts each collapse to a constant facing in one of three seeds (Figure~\ref{fig:collapse}); no collapse was observed in the three tested question-state runs,
 which does not by itself establish that this readout is more stable.
 
 \textbf{Readout states.} All three are final-layer hidden states. The question state is the state of the question's
@@ -427,7 +427,7 @@ test time. In the clause and entity runs only the facing head moves; the bearing
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{fig_collapse}
-  \caption{Facing agreement per human-labelled direction for PTF without explicit facing labels, with the heads reading the question, clause or entity state; markers distinguish seeds. Grey bars: the directions on which always predicting ``facing the camera'' agrees. The third seeds of the clause and entity readouts, from a separate launch, collapse to a constant facing.}
+  \caption{Facing agreement per human-labelled direction for PTF without explicit facing labels, with the facing head reading the question, clause or entity state (the bearing head always reads the question state); markers distinguish seeds. Grey bars: the directions on which always predicting ``facing the camera'' agrees. The third seeds of the clause and entity readouts, from a separate launch, collapse to a constant facing.}
   \label{fig:collapse}
 \end{figure}
 
@@ -461,7 +461,7 @@ Labels were collected in six blocks of 50 new persons; each block after the firs
 previous block, inserted at least 10 slots into the block, and a final block held 10 more repeats (60 in total). Cohen's $\kappa$
 is unweighted over the eight directions on the 60 first-pass and repeat labels. The five body-blind policies (facing the
 camera, the best constant, the best facing given the target's bearing in eight bins, given the target's category, and
-given both) are fitted on the training data and never look at the person; the reported bearing-only prior (59.0\%) is the one that agrees best with the 300 human labels, i.e.\ selected on the evaluation labels, which favours this baseline.
+given both) are fitted on the training data and never look at the person. The reported bearing-only prior (59.0\%) conditions only on the target's bearing bin: for each of the eight $45^\circ$ bearing bins it predicts the facing bin that lies within $45^\circ$ of the teacher facing for the most training references. It is the policy that agrees best with the 300 human labels (tied with the bearing-and-category policy), i.e.\ selected on the evaluation labels, which favours this baseline; the fresh check keeps this policy fixed.
 
 \textbf{Fresh blind check.} After the analyses above were frozen, a protocol fixing the models, metric, comparisons and reading rule was committed (step 98); the author then labelled 150 persons of the intervention set that no earlier analysis had labelled (ranks 300--449 of the original random order), mixed with 15 blind repeats and 15 persons labelled before. All 15 earlier persons received the same direction as before, and the repeats agreed within $45^\circ$ in all 15 cases (same direction in 11, $\kappa = 0.67$). Table~\ref{tab:fresh} gives the results.
 

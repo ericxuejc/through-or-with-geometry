@@ -2,7 +2,7 @@
 \begin{table}[H]
   \centering
   \footnotesize
-  \caption{Factor readout position and seed stability. The factor heads read the question's final state (as in the main text), the state of the perspective clause, or the reference person's entity state; PTF with teacher facing labels (100\%) and without (0\%). Values are means over seeds 0 and 1, with the individual seeds in parentheses; seed 2, where available, is listed but not averaged. The clause and entity readouts' third seeds come from a later launch without a question-state run, so the question state's three seeds from an earlier launch are listed separately; none of them collapses. These runs retrain the main configuration (Table~\ref{tab:arms}: PTF 89.7\% facing agreement and 65.7\% QA accuracy). Bottom: reference facing estimates without VLM fine-tuning.}
+  \caption{Factor readout position and seed stability. The facing head reads the question's final state (as in the main text), the state of the perspective clause, or the reference person's entity state; the bearing head always reads the question state. PTF with teacher facing labels (100\%) and without (0\%). Values are means over seeds 0 and 1, with the individual seeds in parentheses; seed 2, where available, is listed but not averaged. The clause and entity readouts' third seeds come from a later launch without a question-state run, so the question state's three seeds from an earlier launch are listed separately; none of them collapses. These runs retrain the main configuration (Table~\ref{tab:arms}: PTF 89.7\% facing agreement and 65.7\% QA accuracy). Bottom: reference facing estimates without VLM fine-tuning.}
   \label{tab:readout}
   \setlength{\tabcolsep}{5pt}
   \begin{tabular}{@{}llll@{}}
