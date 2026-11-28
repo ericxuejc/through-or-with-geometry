@@ -116,7 +116,7 @@ arrangement of direction options.
 expressions~\cite{kazemzadeh2014referitgame, yu2016refcoco} we generate 6{,}891 questions on 4{,}000 COCO train2017
 images~\cite{lin2014coco}, with a referred person as reference (image IDs disjoint from the test set).
 JointBDOE~\cite{zhou2022jointbdoe} estimates the teacher facing $\phi_T$ (keypoint fallback;
-Appendix~\ref{app:impl}); the bearing $\theta^{*}$ is computed from
+Appendix~\ref{app:data}); the bearing $\theta^{*}$ is computed from
 Depth Pro~\cite{bochkovskiy2025depthpro} depth at the annotated boxes. The answer $a^{*}$ is the direction nearest
 $\theta^{T}_{\mathrm{rel}} = (\theta^{*} - \phi_T) \bmod 360^\circ$, the options are the four directions spaced at
 $90^\circ$ that contain it, and a question is kept only if $d(\theta^{T}_{\mathrm{rel}}, \theta_{a^{*}}) \le 15^\circ$.
@@ -165,14 +165,14 @@ person's facing and $\theta$ the target's bearing from the person; for known ang
 with $d$ the circular distance and $a^{*}$ the labelled answer; $\phi$ and $\theta$ are latent. We fine-tune
 Qwen3-VL-4B-Instruct~\cite{bai2025qwen3vl} with LoRA~\cite{hu2022lora} (rank 16, $\alpha = 32$) and read the last-layer state $h$ of the question's final token, before the options. Two heads
 (LayerNorm, linear) map $h$ to distributions $p_\phi$ and $p_\theta$ over $K = 16$ bins of $22.5^\circ$.
-Under this factorisation, the relative angle has the exact distribution
+Under the product model, the discrete relative angle has the exact distribution
 \begin{equation}
   p_{\mathrm{rel}}[k] = \sum_{j=0}^{K-1} p_\phi[j]\; p_\theta[(k+j) \bmod K],
   \label{eq:compose}
 \end{equation}
 a parameter-free, differentiable circular cross-correlation that passes relative-direction supervision to both heads
-without collapsing either distribution to a point estimate. Options are scored by their decision-sector mass:
-the factor heads are option-independent, and only this readout uses the options. The bottleneck constrains this
+without collapsing either distribution to a point estimate. The factor heads are option-independent;
+the geometric readout scores options by their decision-sector mass. The bottleneck constrains this
 geometric branch; the VLM keeps its answer-letter prediction.
 
 \textbf{What the map does not determine.} A relative label is invariant to joint rotations $(\phi + \delta, \theta +
@@ -230,7 +230,7 @@ Table~\ref{tab:arms} lists the configurations we explored and Table~\ref{tab:cor
     \vspace{0pt}
     \centering
     \includegraphics[width=\linewidth]{fig_intervention}
-    \captionof{figure}{Expert intervention (551 persons): QA as cached JointBDOE facings replace the most uncertain
+    \captionof{figure}{Expert intervention (551 persons, exact readout for both models): QA as cached JointBDOE facings replace the most uncertain
     (solid) or random (dashed) ones; +4.0\,pp: gap between the solid curves at a 25\% budget.}
     \label{fig:results}
   \end{minipage}
@@ -356,7 +356,7 @@ differ by less than half a question. The expert's facings enter as soft labels.
 
 \textbf{Training.} Each model is trained for one epoch on the 6{,}891 questions with AdamW~\cite{loshchilov2019adamw}
 (learning rate $10^{-4}$ for the LoRA adapters on the language model's attention and MLP projections, $10^{-3}$ for the
-heads), an effective batch size of 4 through gradient accumulation, gradient clipping at norm 1 and bfloat16, with the
+heads; the vision encoder and the pretrained weights stay frozen), an effective batch size of 4 through gradient accumulation, gradient clipping at norm 1 and bfloat16, with the
 options shuffled per example. Each configuration has two seeds, and part of the readout analysis a third. The 2B
 replication uses the same data, head design, objectives and hyperparameters; only the heads' input dimension follows the
 backbone. None of these settings was tuned. A 4B run, training and evaluation, takes about one hour on one NVIDIA L4 GPU
@@ -378,7 +378,7 @@ answer with the option letter.
 
 \subsection{Factor readout and training stability}
 \label{app:readout}
-Table~\ref{tab:readout} varies the token state read by the factor heads. Its teacher-supervised question-state run (86.2\% facing, 67.6\% QA) re-trains the PTF configuration of Table~\ref{tab:arms} (89.7\% facing, 65.7\% QA) in the same launch as PTF 0\% of that table, with the same code, data and seeds; the two runs differ only in the facing labels. Without explicit facing supervision, the clause and entity readouts each collapse to a constant facing in one of three seeds (Figure~\ref{fig:collapse}).
+Table~\ref{tab:readout} varies the token state read by the factor heads. Its teacher-supervised question-state run (86.2\% facing, 67.6\% QA) re-trains the PTF configuration of Table~\ref{tab:arms} (89.7\% facing, 65.7\% QA) in the same launch as PTF 0\% of that table, with the same code, data and seeds; the two runs differ in the facing labels and, as in Section~\ref{sec:objective}, in the relative target that follows from them. Without explicit facing supervision, the clause and entity readouts each collapse to a constant facing in one of three seeds (Figure~\ref{fig:collapse}).
 
 \input{tables/table_readout}
 
