@@ -298,7 +298,7 @@ def panel_b(L, ex, pb, pf, pr, BIN):
         d = math.hypot(nx, ny)
         nx, ny = sg * 0.12 * nx / d, sg * 0.12 * ny / d
         L.append(f"\\draw[gradP] {xy((a[0] + nx, a[1] + ny))} -- {xy((b[0] + nx, b[1] + ny))};")
-    # supervise with: a facing label derived from the training labels (a label, not an inverse of the composition)
+    # derive targets: a facing label derived from the training labels (a label, not an inverse of the composition)
     yi = (gy0 + gy1) / 2
     ix0, ix1 = O[0] - 1.06, O[0] + 1.06
     L.append(f"\\draw[sup, line width=0.6pt] {xy((ix0, gy0))} rectangle {xy((ix1, gy1))};")
@@ -308,7 +308,7 @@ def panel_b(L, ex, pb, pf, pr, BIN):
     L.append(f"\\node[text=sup, anchor=north] at {xy(((ix0 + ix1) / 2, gy0 - 0.02))} "
              f"{{$\\hat{{\\phi}} = \\theta^{{*}} - \\theta_{{a^{{*}}}}\\ (\\mathrm{{mod}}\\ 360^\\circ)$}};")
     L.append(f"\\node[text=sup, anchor=west] at {xy((cx + 0.03, yF - R - 0.42))} {{$\\mathcal{{L}}_\\phi$}};")
-    # intervene with: an expert's facing at test time
+    # reason with: an expert's facing at test time
     ex0, ex1 = sD[0] - 0.95, sD[0] + 0.55
     L.append(f"\\draw[int, line width=0.6pt] {xy((ex0, gy0))} rectangle {xy((ex1, gy1))};")
     L.append(f"\\node[align=center] at {xy(((ex0 + ex1) / 2, (gy0 + gy1) / 2))} "
@@ -324,7 +324,7 @@ def panel_b(L, ex, pb, pf, pr, BIN):
         L.append(f"\\node[note, anchor=west, inner sep=0pt] at {xy((x + 0.33, TOP - 0.15))} {{{name}}};")
         x += 0.55 + 0.11 * len(name)
     x, ly = x0, 0.28
-    for style, name in (("gradP", "learn through"), ("supP", "supervise with"), ("intP", "intervene with")):
+    for style, name in (("gradP", "learn through"), ("supP", "derive targets"), ("intP", "reason with")):
         L.append(f"\\draw[{style}, -] {xy((x, ly))} -- {xy((x + 0.42, ly))};")
         L.append(f"\\node[note, anchor=west, inner sep=0pt] at {xy((x + 0.5, ly))} {{{name}}};")
         x += 0.95 + 0.11 * len(name)

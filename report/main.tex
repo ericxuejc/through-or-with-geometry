@@ -81,9 +81,9 @@ geometric map in a VLM and compare learning through it, deriving facing targets 
   $h$ predict facing and bearing distributions $p_\phi$, $p_\theta$; a fixed circular operator ($\circledast$)
   composes them into $p_{\mathrm{rel}}$ (letter branch omitted). We compare learning through the map (blue:
   gradients), deriving facing targets from it (green), and reasoning with it, optionally replacing uncertain facing
-  predictions by cached expert ones (orange). $a^{*}$: answer-derived relative target;
-  distributions illustrative. Photo: ``dora gir tips til dansker'' by Jon-Eric Mels\ae{}ter (Flickr, CC BY 2.0);
-  annotations added.}
+  predictions by cached expert ones (orange). $a^{*}$ supplies answer-derived supervision;
+  distributions illustrative. Photo: \href{https://www.flickr.com/photo.gne?id=5650798989}{``dora gir tips til dansker''} by Jon-Eric Mels\ae{}ter (Flickr, \href{https://creativecommons.org/licenses/by/2.0/}{CC BY 2.0}),
+  annotated.}
   \label{fig:overview}
 \end{figure}
 
@@ -290,10 +290,11 @@ training-data generation, the benchmark analysis and the human facing annotation
 evaluation of all models, the statistical analysis, and the writing of this report.
 
 \section{AI Disclosure}
-The author used LLMs (Claude and ChatGPT) to generate and debug code for the experiments, to discuss the experimental
-design and results, and to help draft and refine the report. The author directed the method and the experiments,
-developed the code with LLM assistance, verified the results, and determined the content and argument of the report.
-The author takes full responsibility for the work.
+The author used two LLM tools. Claude (Anthropic) was used to write and debug the code for data generation,
+training, evaluation and analysis, and to draft and revise the text of this report. ChatGPT (OpenAI) was used to
+review the experimental design, the interpretation of the results and drafts of the report. The author directed the
+method and the experiments, checked the reported results against the code and result files, and determined the
+content and argument of the report. The author takes full responsibility for the work.
 
 \section*{References}
 \renewcommand{\bibsection}{}
@@ -310,13 +311,15 @@ The author takes full responsibility for the work.
 \label{sec:appendix}
 \subsection{Full tables and figures}
 \label{app:full}
-Table~\ref{tab:armsfull} adds the reference baselines to Table~\ref{tab:arms}; Table~\ref{tab:corefull} adds the post hoc
+Absolute accuracies and paired differences are rounded independently from unrounded values, so a displayed difference
+can differ by 0.1\,pp from the difference of the displayed accuracies. Table~\ref{tab:armsfull} adds the reference baselines to Table~\ref{tab:arms}; Table~\ref{tab:corefull} adds the post hoc
 comparisons with Direct (step 95) and the intervention accuracy to Table~\ref{tab:core}. Figure~\ref{fig:optionsfull}
 adds the image-free accuracies to Figure~\ref{fig:options}, and Figure~\ref{fig:resultsfull} the exact-vs-learned panel
 to Figure~\ref{fig:results}. The primary 4B PTF~0\% and MLP~0\% models come from separate training launches with matched code, data,
 hyperparameters and seeds, differing only in the composition mechanism; within one launch their facing agreement is
 76.8\% vs.\ 36.7\%. Against a second
-teacher-supervised PTF run (86.2\% facing), PSD-PTF's facing agreement differs by +1.2\,pp [$-1.8$, 4.2].
+teacher-supervised PTF run (86.2\% facing), PSD-PTF's facing agreement differs by +1.2\,pp [$-1.8$, 4.2]; this is a descriptive comparison, not an
+equivalence test, since the two runs differ in both the facing and the relative target.
 
 \input{tables/table_arms}
 
@@ -355,11 +358,15 @@ factorised model, with probability-space sensitivity $\partial p_{\mathrm{rel}}[
 p_\theta[(k+j) \bmod K]$. An option scores $s(a) = \sum_k w_a[k]\, p_{\mathrm{rel}}[k]$ with $w_a[k] = 1/m$ if
 $\theta_a$ is one of the $m$ options nearest to $\beta_k$ and 0 otherwise, and $\hat a = \arg\max_a s(a)$. With evenly
 spaced options a discrete answer constrains the facing to the sector $\theta^{*} - S_{a^{*}}$, of which
-Equation~\ref{eq:psd} is the centre.
+Equation~\ref{eq:psd} is the centre. Throughout, $d(x, y) = \min\{(x - y) \bmod 360^\circ, (y - x) \bmod 360^\circ\}$.
+Each factor head is a parameter-free layer normalisation followed by a linear map to $K$ logits and a softmax; MLP's
+learned combiner maps the concatenated $(p_\phi, p_\theta)$ through one hidden layer of 256 GELU units to $K$ logits.
 
 \textbf{Targets and intervention.} Soft targets are $t_x[k] \propto \exp\!\big(-d(\beta_k, x)^2 / 2\sigma^2\big)$,
-normalised over the $K$ bins, $\sigma = 15^\circ$; $\mathcal{L}_{\mathrm{rel}} = -\sum_k t_{\theta^{*}_{\mathrm{rel}}}[k]
-\log p_{\mathrm{rel}}[k]$. The intervention budget $b$ is the nominal fraction of the $N = 551$ intervention questions (one per image and person)
+normalised over the $K$ bins, $\sigma = 15^\circ$. For the relative-direction distribution $r$ produced by a
+configuration's training pathway, $\mathcal{L}_{\mathrm{rel}} = -\sum_k t_{\theta^{*}_{\mathrm{rel}}}[k] \log r[k]$:
+$r = p_{\mathrm{rel}}$ of Equation~\ref{eq:compose} for PTF and PSD-PTF, the learned combiner's output for MLP, and a
+separate relative-direction head for Direct, Aux and PSD-Aux. The intervention budget $b$ is the nominal fraction of the $N = 551$ intervention questions (one per image and person)
 whose facing is replaced. Uncertainty-first selection replaces the $\mathrm{round}(bN)$ questions with the highest
 $u_\phi = -\frac{1}{\log K} \sum_j p_\phi[j] \log p_\phi[j]$; random selection is scored by its exact expectation at the nominal budget, $(1 - b)\,\mathrm{acc}_{\mathrm{own}} +
 b\,\mathrm{acc}_{\mathrm{expert}}$, i.e.\ an expected $bN$ replacements rather than a fixed count. At 25\%,
@@ -368,10 +375,14 @@ differ by less than half a question. The expert's facings enter as soft labels.
 
 \textbf{Training.} Each model is trained for one epoch on the 6{,}891 questions with AdamW~\cite{loshchilov2019adamw}
 (learning rate $10^{-4}$ for the LoRA adapters on the language model's attention and MLP projections, $10^{-3}$ for the
-heads; the vision encoder and the pretrained weights stay frozen), an effective batch size of 4 through gradient accumulation, gradient clipping at norm 1 and bfloat16, with the
-options shuffled per example. Each configuration has two seeds, and part of the readout analysis a third. The 2B
+heads; the vision encoder and the pretrained weights stay frozen; otherwise PyTorch defaults, i.e.\ $\beta = (0.9,
+0.999)$ and weight decay 0.01, with a constant learning rate and no warm-up), LoRA dropout 0.05, an
+effective batch size of 4 through gradient accumulation, gradient clipping at norm 1 and bfloat16. Images are
+downscaled to at most 640 pixels per side. The training seed fixes the example order and the per-example option
+shuffles; the model after the single epoch is evaluated, without checkpoint selection. Each configuration has two seeds, and part of the readout analysis a third. The 2B
 replication uses the same data, head design, objectives and hyperparameters; only the heads' input dimension follows the
-backbone. None of these settings was tuned. A 4B run, training and evaluation, takes about one hour on one NVIDIA L4 GPU
+backbone. These settings were held fixed across all reported configurations and both model sizes rather than tuned
+per method. A 4B run, training and evaluation, takes about one hour on one NVIDIA L4 GPU
 (24\,GB); the 103 recorded training-and-evaluation runs took about 116 GPU-hours in total (this figure covers these runs only).
 
 \textbf{Teachers.} The facing teacher JointBDOE~\cite{zhou2022jointbdoe} is trained on the MEBOW body-orientation
@@ -386,11 +397,30 @@ answer with the option letter.
 
 \subsection{Pre-specified decisions}
 \label{app:prereg}
+\textbf{Intervals and rules.} Every interval is a paired percentile bootstrap. For each test item (a question, or a
+labelled person for facing) the correctness of each configuration is averaged over its two training seeds and the
+paired difference is taken; these item-level differences are resampled with replacement 10{,}000 times (random seed
+0), and the 2.5th and 97.5th percentiles of the resampled means form the interval. Intervals are comparison-wise, not
+adjusted for multiple comparisons, and condition on the tested seeds. A gain threshold applies to the point estimate,
+not to the interval's lower end, so a ``higher'' decision does not establish a true gain of at least $m$. Primary
+designations ($^{\dagger}$) refer to each comparison's own plan: PSD-PTF $-$ PTF~0\% on facing is a pre-specified
+secondary comparison of the derived-target plan, whose primary comparison is PSD-Aux $-$ PTF~0\%, and it is the
+pre-specified primary comparison F1 of the later fresh check (Table~\ref{tab:fresh}).
+
 \input{tables/table_prereg}
 
 \subsection{Factor readout and training stability}
 \label{app:readout}
-Table~\ref{tab:readout} varies the token state read by the factor heads. Its teacher-supervised question-state run (86.2\% facing, 67.6\% QA) re-trains the PTF configuration of Table~\ref{tab:arms} (89.7\% facing, 65.7\% QA) in the same launch as PTF 0\% of that table, with the same code, data and seeds; the two runs differ in the facing labels and, as in Section~\ref{sec:objective}, in the relative target that follows from them. Without explicit facing supervision, the clause and entity readouts each collapse to a constant facing in one of three seeds (Figure~\ref{fig:collapse}).
+Table~\ref{tab:readout} varies the token state read by the factor heads. Its teacher-supervised question-state run (86.2\% facing, 67.6\% QA) re-trains the PTF configuration of Table~\ref{tab:arms} (89.7\% facing, 65.7\% QA) in the same launch as PTF 0\% of that table, with the same code, data and seeds; the two runs differ in the facing labels and, as in Section~\ref{sec:objective}, in the relative target that follows from them. Without explicit facing supervision, the clause and entity readouts each collapse to a constant facing in one of three seeds (Figure~\ref{fig:collapse}); no collapse was observed in the three tested question-state runs,
+which does not by itself establish that this readout is more stable.
+
+\textbf{Readout states.} All three are final-layer hidden states. The question state is the state of the question's
+last token, before the options. The clause state is the state of the last token of the perspective clause (e.g.\ ``From the
+perspective of $\langle$reference$\rangle$,''), which precedes any mention of the target. The entity state is the mean
+of the states of the image tokens whose merged-patch cell has its centre inside the reference box (the cell under the
+box centre for a box smaller than one cell). The entity readout therefore uses additional localisation information:
+the reference's annotated COCO box in training and a box grounded automatically for the parsed reference phrase at
+test time. In the clause and entity runs only the facing head moves; the bearing head still reads the question state.
 
 \input{tables/table_readout}
 
@@ -407,15 +437,22 @@ Table~\ref{tab:readout} varies the token state read by the factor heads. Its tea
 604 of the 669 questions and $135^\circ$ away in 65. Under nearest-option assignment the gold's sector spans
 $90^\circ$, $112.5^\circ$ and $135^\circ$ in 211, 261 and 197 questions; with the balanced options it spans $90^\circ$
 in all 669. The gold is the only option at least $90^\circ$ from all others in the 197 questions with a $135^\circ$
-sector, which the option-geometry heuristic answers with certainty.
+sector, which the option-geometry heuristic answers with certainty. Formally, let $C_i = \{a : \min_{a' \ne a}
+d(\theta_a, \theta_{a'}) \ge 90^\circ\}$ be the options of question $i$ that lie at least $90^\circ$ from all others;
+the gold is always in $C_i$, the heuristic picks uniformly from $C_i$, and its expected accuracy is
+$\frac{1}{N}\sum_{i=1}^{N} 1/|C_i| = 62.1\%$ over the $N = 669$ questions.
 
 \textbf{Training data and benchmark.} JointBDOE misses 0.6\% of the training references; their facing comes from a
 shoulder-keypoint rule. Each entity's position is back-projected from Depth Pro: its depth $z$ is the median of the
 predicted depth map (640 pixels wide) inside its box, and its lateral offset is $x = (u - W/2)\,z/f$, with $u$ the box
 centre's column, $W$ the map width and $f$ Depth Pro's estimated focal length. The bearing is the angle of
-$(x_t - x_r, z_t - z_r)$, clockwise from the optical axis, and the 0.3\,m threshold applies to the distance in this
-$(x, z)$ plane. The label priors pick the option that is most often the gold in their reference set (ties go to the
-earlier option). The other 173
+$(x_t - x_r, z_t - z_r)$, clockwise from the optical axis, i.e.\ $\theta^{*} = \mathrm{atan2}(x_t - x_r, z_t - z_r)
+\bmod 360^\circ$ in the camera-aligned $x$--$z$ plane with a centred principal point (camera pitch or roll tilts this
+plane away from the ground, so $\theta^{*}$ is not a ground-plane direction in general), and the 0.3\,m threshold applies to the distance in this
+$(x, z)$ plane. The label priors pick, among a question's options, the direction that is most often the gold in their reference
+set (ties go to the earlier option). The cross-fitted prior splits the 669 questions by image, by the parity of the
+MD5 hash of the image path (348 and 321 questions); the gold frequencies of each half predict the other half, and
+37.2\% pools both. The training-data prior (25.0\%) uses the gold frequencies of the 6{,}891 training questions. The other 173
 ViewSpatial-Bench P-Rel questions ask which hand holds an object and are not used.
 
 \textbf{Human labels.} The 300 persons are the first 300 of the 551 in a hash order fixed before labelling, so they
@@ -430,13 +467,32 @@ given both) are fitted on the training data and never look at the person; the re
 
 \input{tables/table_fresh}
 
-\textbf{Intervention.} Uncertainty-first replacement of 25\% of the facings recovers 47\% of the gain of full replacement for PTF 0\% (60.3\% to 73.8\%) and 80\% for PSD-Aux (66.2\% to 71.8\%). Even with human facing labels, the exact composition with Depth Pro's bearings answers only 77.7\% of the 300 labelled persons' questions correctly: errors in this geometry pipeline remain beyond facing estimation. This is a diagnostic of one pipeline, not an upper bound on intervention for the trained models, which compose the expert's facing with their own bearings.
+\textbf{Intervention.} With $\mathrm{Acc}(b)$ the accuracy at budget $b$, uncertainty-first replacement recovers
+$R(b) = (\mathrm{Acc}(b) - \mathrm{Acc}(0)) / (\mathrm{Acc}(1) - \mathrm{Acc}(0))$ of the gain of full replacement: at
+$b = 25\%$, 48\% for PTF 0\% (60.3\% to 73.8\%) and 80\% for PSD-Aux (66.2\% to 71.8\%). The denominators differ, so
+these ratios do not compare the selection policies; the selection-gain difference in Table~\ref{tab:core} does. Even with human facing labels, the exact composition with Depth Pro's bearings answers only 77.7\% of the 300 labelled persons' questions correctly: errors in this geometry pipeline remain beyond facing estimation. This is a diagnostic of one pipeline, not an upper bound on intervention for the trained models, which compose the expert's facing with their own bearings.
+
+\textbf{Scope of the evidence.} The comparison isolates how existing supervision is represented, not the acquisition of
+new facing information: answers are generated from teacher facing with a $15^\circ$ acceptance filter, so the derived
+targets are close to the teacher's by construction, and whether the gains hold for coarser or noisier independently
+annotated answers remains open. The fresh check holds out human facing labels, not an independent image set or
+annotator. Two model sizes of one family do not establish a scaling law or a causal effect of parameter count.
 
 \textbf{Transfer set.} The 245 3DSRBench questions come from 220 images (23 images contribute two or three questions);
 the pre-specified bootstrap resamples questions. Resampling the 220 images with all their questions instead (step 97, post hoc) leaves the intervals almost unchanged (4B: T1 [17.7, 32.2], T2 [13.9, 25.7], T3 [$-1.5$, 8.0]).
 
 \subsection{Cross-benchmark transfer}
 \label{app:transfer}
+\textbf{Protocol.} We take 3DSRBench's four orientation question types (left/right, front/behind, which side faces
+the camera, and which side faces another object; 175 questions each) and keep the 245 whose reference phrase names a
+person (48, 65, 52 and 80 per type). Each question is rewritten as ``From the perspective of
+$\langle$reference$\rangle$, where is $\langle$target$\rangle$ located?'', with the camera as the target for the
+camera-facing type, and its options are mapped to the canonical front, back, left and right; every question parses
+and none is dropped. The factor readout scores these options by sector mass; letter answers are averaged over cyclic
+rotations of the options. No 3DSRBench example was used for parameter updates, and none of its images is a training
+image. The evaluation is not development-blind: the benchmark was used for geometry-only analyses and prompt pretests
+during development, and the baselines' prompt phrasing (original or rewritten question) was chosen on it.
+
 \input{tables/table_transfer}
 
 \end{document}

@@ -327,7 +327,7 @@ def readout_table(d):
     L = [r"\begin{table}[H]", r"  \centering", r"  \footnotesize",
          r"  \caption{Factor readout position and seed stability. The factor heads read the question's final state (as "
          r"in the main text), the state of the perspective clause, or the reference person's entity state; PTF with teacher "
-         r"facing labels (100\%) and without (0\%). Values are means over seeds 0 and 1, each seed in brackets. The clause "
+         r"facing labels (100\%) and without (0\%). Values are means over seeds 0 and 1, with the individual seeds in parentheses; seed 2, where available, is listed but not averaged. The clause "
          r"and entity readouts' third seeds come from a later launch without a question-state run, so the question state's "
          r"three seeds from an earlier launch are listed separately; none of them collapses. These runs retrain the main "
          rf"configuration (Table~\ref{{tab:arms}}: PTF {f1(hum('ptf 100% (step 68)'))}\% facing agreement and "

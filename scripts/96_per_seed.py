@@ -128,7 +128,7 @@ def main():
     lines += ["", "Per-seed accuracies (%):", ""]
     lines += [f"- QA {n}: " + " / ".join(f"{q[(n, s)]:.1f}" for s in SEEDS) for n in QA]
     lines += [f"- facing {n}: " + " / ".join(f"{f[(n, s)]:.1f}" for s in SEEDS) for n in FACE]
-    lines += ["", "Two seeds cannot estimate the spread of training outcomes; this table only shows whether each "
+    lines += ["", "Two seeds provide an insufficient basis for reliably estimating training-seed variability; this table only shows whether each "
               "difference has the same sign in both tested seeds."]
     OUT.write_text("\n".join(lines) + "\n")
     sg = lambda x: f"{x:+.1f}".replace("-", "$-$")  # noqa: E731
@@ -136,7 +136,7 @@ def main():
          r"\begin{table}[H]", r"  \centering", r"  \small",
          r"  \caption{Per-seed breakdown of the training, facing-recovery and derived-target comparisons in Table~\ref{tab:core} (post hoc, descriptive; the intervention comparison is not split): seed $s$ of $A$ "
          r"minus seed $s$ of $B$, in pp; the mean is Table~\ref{tab:core}'s point estimate. QA: 669 questions; facing: 300 "
-         r"human-labelled persons. Two seeds cannot estimate the spread of training outcomes; the table shows whether a "
+         r"human-labelled persons. Two seeds provide an insufficient basis for reliably estimating training-seed variability; the table shows whether a "
          r"difference has the same sign in both.}",
          r"  \label{tab:seeds}", r"  \setlength{\tabcolsep}{5pt}",
          r"  \begin{tabular}{@{}llrrr@{}}", r"    \toprule", r"    Comparison & Metric & Seed 0 & Seed 1 & Mean \\"]

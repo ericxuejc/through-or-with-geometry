@@ -35,4 +35,4 @@ Per-seed accuracies (%):
 - facing 2B PTF 0%: 59.3 / 61.0
 - facing 2B MLP 0%: 24.7 / 33.3
 
-Two seeds cannot estimate the spread of training outcomes; this table only shows whether each difference has the same sign in both tested seeds.
+Two seeds provide an insufficient basis for reliably estimating training-seed variability; this table only shows whether each difference has the same sign in both tested seeds.
