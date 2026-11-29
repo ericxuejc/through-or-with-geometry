@@ -7,6 +7,8 @@ cd "$(dirname "$0")/.."
 export SOURCE_DATE_EPOCH=1764000000          # reproducible PDF metadata
 L1=runs/human_facing/facing_labels_annotator_ddad3207171f.json
 L2=runs/human_facing_v2/facing_labels_annotator_v212535b1a5a.json
+LA=runs/human_facing_v3/facing_labels_annotator_v3A1b0b306e94.json
+LB=runs/human_facing_v3/facing_labels_annotator_v3B6641efba2a.json
 # preflight: every input must be present before anything is written (a report built from missing runs would be
 # written as INCOMPLETE over the committed one)
 missing=0
@@ -38,6 +40,7 @@ run scripts/95_posthoc_architecture.py
 run scripts/96_per_seed.py
 run scripts/97_cluster_boot.py
 run scripts/98_fresh_facing.py report "$L2"
+run scripts/99_multi_annotator.py report "$LA" "$LB"
 run scripts/86_figures.py
 run scripts/90_fig_overview.py
 run scripts/91_fig_results.py

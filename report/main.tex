@@ -277,7 +277,7 @@ explicit facing targets derived from existing labels improve answers and human f
 on newly collected labels. Exact inference helps on average; training through the map adds no detectable gain once
 both factors are supervised. Without explicit facing supervision, facing learned through the map exceeds the
 bearing-only prior at 4B but not reliably at 2B. Reliable evaluation therefore requires assessing concepts as well as
-answers. Limits include the $15^\circ$ generator filter, a single annotator, bearing semantics not validated by humans,
+answers. Limits include the $15^\circ$ generator filter, one primary annotator, bearing semantics not validated by humans,
 a fixed training budget and one model family; future work should test uncertainty-aware targets and concept recovery
 under broader data, annotation and model conditions.
 
@@ -466,6 +466,18 @@ given both) are fitted on the training data and never look at the person. The re
 \textbf{Fresh blind check.} After the analyses above were frozen, a protocol fixing the models, metric, comparisons and reading rule was committed (step 98); the author then labelled 150 persons of the intervention set that no earlier analysis had labelled (ranks 300--449 of the original random order), mixed with 15 blind repeats and 15 persons labelled before. All 15 earlier persons received the same direction as before, and the repeats agreed within $45^\circ$ in all 15 cases (same direction in 11, $\kappa = 0.67$). Table~\ref{tab:fresh} gives the results.
 
 \input{tables/table_fresh}
+
+\textbf{Additional annotators.} After the analyses above were frozen, a protocol fixing the persons, pages, reference
+labels and reading rule was committed (step 99); two classmates not involved in the project then labelled the same 450
+persons independently and blind, each in their own random order with 20 blind repeats, on the same page with the same
+instructions. Their agreement with the author's labels is 78.2\% and 83.3\% for the same direction and 99.6\% and
+99.8\% within $45^\circ$ (Cohen's $\kappa = 0.73$ and $0.79$); between the two classmates it is 78.2\% and 99.3\%
+($\kappa = 0.73$), and Fleiss' $\kappa = 0.75$ over all three. Their blind repeats agree in 20 and 19 of 20 cases.
+Against the majority label (449 persons), the pre-specified check PSD-PTF $-$ PTF~0\% gives +6.1\,pp [3.6, 8.8]
+(author's labels on the same 450 persons: +6.0 [3.3, 8.7]); PTF~0\% $-$ bearing-only prior gives +21.0 [17.0, 25.1]
+at 4B and +0.9 [$-2.6$, 4.3] at 2B, and PTF~0\% $-$ MLP~0\% gives +45.4 [41.4, 49.6] and +33.6 [26.9, 40.3]. Every
+comparison whose interval excludes zero with the author's labels also excludes zero against each classmate
+separately, and the 2B prior comparison includes zero throughout. All other results use the author's labels.
 
 \textbf{Intervention.} With $\mathrm{Acc}(b)$ the accuracy at budget $b$, uncertainty-first replacement recovers
 $R(b) = (\mathrm{Acc}(b) - \mathrm{Acc}(0)) / (\mathrm{Acc}(1) - \mathrm{Acc}(0))$ of the gain of full replacement: at

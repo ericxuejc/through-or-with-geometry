@@ -43,6 +43,7 @@ tools/      benchmark preparation, artifact packing, image download
 | 84, 89 | `84_audits.py`, `89_label_prior.py` | audits; image-free label prior |
 | 95, 96 | `95_posthoc_architecture.py`, `96_per_seed.py` | post hoc whole-configuration comparisons; per-seed breakdown |
 | 98 | `98_fresh_facing.py` | fresh blind facing check (150 persons, protocol frozen before labelling) |
+| 99 | `99_multi_annotator.py` | two additional independent annotators of the 450 persons (protocol frozen before labelling) |
 | 86, 90-93 | figures and tables | Figures 1-6, Tables 1-9 |
 
 ## Setup
@@ -60,8 +61,8 @@ committed result reports, checks each number against them, and confirms that the
 **From the saved predictions (about 5 minutes).**
 
 1. Download `through-or-with-geometry-artifacts-v1.tar.gz` (26 MB; SHA-256
-   `ac69303c221269af11a6b7bce5c870cee752426536214a913b77316797f58eac`) from this repository's Releases page. It holds
-   the saved model predictions, cached teacher outputs and the human facing labels (135 files listed in
+   `b5347a0ec7e8c62717affdb7463c9025b51c9d6ff3b077abda1afa6397a82224`) from this repository's Releases page. It holds
+   the saved model predictions, cached teacher outputs and the human facing labels (139 files listed in
    `tools/artifacts_manifest.txt`). Some cached files contain benchmark question text; the archive is shared with the
    repository's collaborators only. Check and extract it at the repository root:
    `sha256sum through-or-with-geometry-artifacts-v1.tar.gz && tar xzf through-or-with-geometry-artifacts-v1.tar.gz`.
@@ -134,10 +135,10 @@ preliminary experiments that the evaluation loaders build and then exclude.
 
 ## Human facing labels
 
-`scripts/74_human_facing.py sample` and `scripts/98_fresh_facing.py sample` write local annotation pages that show only
+`scripts/74_human_facing.py sample`, `scripts/98_fresh_facing.py sample` and `scripts/99_multi_annotator.py sample` write local annotation pages that show only
 the photo, the reference box and the reference phrase (no question, options, teacher or model output). The label files
-are part of the artifact archive; `results/validation/fresh_facing_protocol.md` records the protocol and file hashes
-fixed before the fresh labels were collected.
+are part of the artifact archive; `results/validation/fresh_facing_protocol.md` and `results/validation/multi_annotator_protocol.md` record the
+protocols and file hashes fixed before the fresh and the additional annotators' labels were collected.
 
 ## Data, models and licences
 

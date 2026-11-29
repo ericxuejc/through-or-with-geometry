@@ -8,6 +8,10 @@ runs/human_facing/facing_labels_annotator_ddad3207171f.json
 runs/human_facing/items.json
 runs/human_facing_v2/facing_labels_annotator_v212535b1a5a.json
 runs/human_facing_v2/items.json
+runs/human_facing_v3/items_A.json
+runs/human_facing_v3/items_B.json
+runs/human_facing_v3/facing_labels_annotator_v3A1b0b306e94.json
+runs/human_facing_v3/facing_labels_annotator_v3B6641efba2a.json
 runs/orient67/facing_vs.json
 runs/orient67/jb_vs.jsonl
 runs/orient68/data_jb_A.jsonl
