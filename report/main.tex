@@ -104,7 +104,7 @@ differences, as known operator learning~\cite{maier2019known}. Answer labels adm
 shortcuts~\cite{marconato2023shortcuts}, theory characterises concept
 recovery~\cite{tao2024deciphering}, and abductive learning derives pseudo-labels from knowledge~\cite{dai2019abl,
 wei2025curabl}; our derived facing target is a deterministic instance. We compare these roles in controlled
-experiments and evaluate predicted facing against human labels.
+experiments and evaluate predicted facing against human labels, cross-checked by three annotators.
 
 \textbf{Evaluation shortcuts.} Prior work finds shortcuts in answer choices and option
 identifiers~\cite{balepur2024artifacts, zheng2024mcq}; we identify a geometry-specific instance in the angular
@@ -258,7 +258,8 @@ one of three seeds (Appendix~\ref{app:readout}).
 labels, relative target and readout fixed, without additional facing annotation. QA rises by 7.3\,pp to 65.8\%,
 satisfying the pre-specified non-inferiority criterion, and facing agreement rises by 6.2\,pp to 87.3\%; both gains are
 positive in each seed. On 150 newly labelled persons under a frozen protocol, the facing gain replicates (+5.7\,pp
-[1.3, 10.3]; Table~\ref{tab:fresh}). PSD-PTF also exceeds Direct by 5.0\,pp [1.9, 8.0] (post hoc). PSD-Aux gains
+[1.3, 10.3]; Table~\ref{tab:fresh}), as it does against three annotators' majority labels (+6.1\,pp;
+Appendix~\ref{app:data}). PSD-PTF also exceeds Direct by 5.0\,pp [1.9, 8.0] (post hoc). PSD-Aux gains
 6.7\,pp in QA with a different readout, but its 4.0\,pp facing gain is inconclusive under the pre-specified 5\,pp
 criterion. Explicit facing supervision thus improves learning beyond the through-map objective alone, from the same
 source information and under our $15^\circ$ generator filter.
@@ -287,7 +288,9 @@ Code is available at: \url{https://github.com/ericxuejc/through-or-with-geometry
 \section{Contributions}
 Eric Xue is the sole author and led all aspects of the project: the problem formulation and study design, the
 training-data generation, the benchmark analysis and the human facing annotation, the implementation, training and
-evaluation of all models, the statistical analysis, and the writing of this report.
+evaluation of all models, the statistical analysis, and the writing of this report. Two classmates independently
+labelled the facing of the 450 evaluation persons for the inter-annotator check (Appendix~\ref{app:data}); they
+were not otherwise involved in the project.
 
 \section{AI Disclosure}
 The author used two LLM tools. Claude (Anthropic) was used to write and debug the code for data generation,
