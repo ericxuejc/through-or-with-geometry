@@ -137,3 +137,10 @@ runs/rfpe/oa_convention.json
 runs/viewspatial/cache_p0.jsonl
 runs/viewspatial/cache_p1.jsonl
 runs/viewspatial/facts59.json
+runs/orient100/gemma3/model.json
+runs/orient100/gemma3/f0/train_ptf/s0_ptf.json
+runs/orient100/gemma3/f0/train_ptf/s1_ptf.json
+runs/orient100/gemma3/psd/train_ptf/s0_ptf.json
+runs/orient100/gemma3/psd/train_ptf/s1_ptf.json
+runs/orient101/persons.json
+runs/orient101/shift.jsonl

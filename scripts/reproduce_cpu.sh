@@ -41,9 +41,15 @@ run scripts/96_per_seed.py
 run scripts/97_cluster_boot.py
 run scripts/98_fresh_facing.py report "$L2"
 run scripts/99_multi_annotator.py report "$LA" "$LB"
+run scripts/100_third_family.py report --model gemma3
+run scripts/101_jointbdoe_shift.py report
+run scripts/102_coordinate_audit.py
+run scripts/103_error_correlation.py
+run scripts/105_audit_details.py
 run scripts/86_figures.py
 run scripts/90_fig_overview.py
 run scripts/91_fig_results.py
 run scripts/92_tables.py
 run scripts/93_fig_shortcut.py
+run scripts/94_fig_geometry.py
 echo "done: compare with the committed outputs, e.g. git status / git diff results report figures"
