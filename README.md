@@ -44,7 +44,7 @@ tools/      benchmark preparation, artifact packing, image download
 | 95, 96 | `95_posthoc_architecture.py`, `96_per_seed.py` | post hoc whole-configuration comparisons; per-seed breakdown |
 | 98 | `98_fresh_facing.py` | fresh blind facing check (150 persons, protocol frozen before labelling) |
 | 99 | `99_multi_annotator.py` | two additional independent annotators of the 450 persons (protocol frozen before labelling) |
-| 100 | `100_third_family.py` | the PSD-PTF vs PTF 0% comparison on another VLM family (Gemma 3 4B) |
+| 100 | `100_third_family.py` | the PSD-PTF vs PTF 0% comparison on two other VLM families (Gemma 3 4B, SmolVLM2 2.2B) |
 | 101 | `101_jointbdoe_shift.py` | position sensitivity of the JointBDOE facing (same person shifted across the image) |
 | 102, 105 | `102_coordinate_audit.py`, `105_audit_details.py` | facing frame audit (camera-aligned vs ray-relative facing) and its detailed statistics |
 | 103 | `103_error_correlation.py` | facing and bearing error correlation and cancellation diagnostics |

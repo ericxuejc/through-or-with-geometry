@@ -144,3 +144,8 @@ runs/orient100/gemma3/psd/train_ptf/s0_ptf.json
 runs/orient100/gemma3/psd/train_ptf/s1_ptf.json
 runs/orient101/persons.json
 runs/orient101/shift.jsonl
+runs/orient100/smolvlm2/model.json
+runs/orient100/smolvlm2/f0/train_ptf/s0_ptf.json
+runs/orient100/smolvlm2/f0/train_ptf/s1_ptf.json
+runs/orient100/smolvlm2/psd/train_ptf/s0_ptf.json
+runs/orient100/smolvlm2/psd/train_ptf/s1_ptf.json
