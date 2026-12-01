@@ -43,6 +43,8 @@ run scripts/98_fresh_facing.py report "$L2"
 run scripts/99_multi_annotator.py report "$LA" "$LB"
 run scripts/100_third_family.py report --model gemma3
 run scripts/100_third_family.py report --model smolvlm2
+run scripts/106_family_contrasts.py report --model gemma3
+run scripts/106_family_contrasts.py report --model smolvlm2
 run scripts/101_jointbdoe_shift.py report
 run scripts/102_coordinate_audit.py
 run scripts/103_error_correlation.py

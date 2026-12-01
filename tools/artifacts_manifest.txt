@@ -155,3 +155,11 @@ runs/orient104/f0/train_ptf/s0_ptf.json
 runs/orient104/f0/train_ptf/s1_ptf.json
 runs/orient104/psd/train_ptf/s0_ptf.json
 runs/orient104/psd/train_ptf/s1_ptf.json
+runs/orient100/gemma3/f0_106/train_mlp/s0_mlp.json
+runs/orient100/gemma3/f0_106/train_mlp/s1_mlp.json
+runs/orient100/gemma3/f100_106/train_ptf/s0_ptf.json
+runs/orient100/gemma3/f100_106/train_ptf/s1_ptf.json
+runs/orient100/smolvlm2/f0_106/train_mlp/s0_mlp.json
+runs/orient100/smolvlm2/f0_106/train_mlp/s1_mlp.json
+runs/orient100/smolvlm2/f100_106/train_ptf/s0_ptf.json
+runs/orient100/smolvlm2/f100_106/train_ptf/s1_ptf.json
