@@ -149,3 +149,9 @@ runs/orient100/smolvlm2/f0/train_ptf/s0_ptf.json
 runs/orient100/smolvlm2/f0/train_ptf/s1_ptf.json
 runs/orient100/smolvlm2/psd/train_ptf/s0_ptf.json
 runs/orient100/smolvlm2/psd/train_ptf/s1_ptf.json
+runs/orient104/data_jbc.jsonl
+runs/orient104/data_jbc_meta.json
+runs/orient104/f0/train_ptf/s0_ptf.json
+runs/orient104/f0/train_ptf/s1_ptf.json
+runs/orient104/psd/train_ptf/s0_ptf.json
+runs/orient104/psd/train_ptf/s1_ptf.json

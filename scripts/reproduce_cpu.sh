@@ -46,6 +46,7 @@ run scripts/100_third_family.py report --model smolvlm2
 run scripts/101_jointbdoe_shift.py report
 run scripts/102_coordinate_audit.py
 run scripts/103_error_correlation.py
+run scripts/104_corrected_labels.py report
 run scripts/105_audit_details.py
 run scripts/86_figures.py
 run scripts/90_fig_overview.py

@@ -48,6 +48,7 @@ tools/      benchmark preparation, artifact packing, image download
 | 101 | `101_jointbdoe_shift.py` | position sensitivity of the JointBDOE facing (same person shifted across the image) |
 | 102, 105 | `102_coordinate_audit.py`, `105_audit_details.py` | facing frame audit (camera-aligned vs ray-relative facing) and its detailed statistics |
 | 103 | `103_error_correlation.py` | facing and bearing error correlation and cancellation diagnostics |
+| 104 | `104_corrected_labels.py` | the core comparison retrained on training labels with the facing converted to the camera frame |
 | 86, 90-94 | figures and tables | Figures 1-6, the appendix geometry figure, Tables 1-9 |
 
 ## Setup
@@ -62,11 +63,11 @@ tools/      benchmark preparation, artifact packing, image download
 **Quick check (no downloads, seconds).** `bash scripts/check_tables.sh` regenerates every table of the report from the
 committed result reports, checks each number against them, and confirms that the tables are unchanged.
 
-**From the saved predictions (about 5 minutes).**
+**From the saved predictions (about 10 minutes).**
 
-1. Download `through-or-with-geometry-artifacts-v1.tar.gz` (26 MB; SHA-256
-   `b5347a0ec7e8c62717affdb7463c9025b51c9d6ff3b077abda1afa6397a82224`) from this repository's Releases page. It holds
-   the saved model predictions, cached teacher outputs and the human facing labels (139 files listed in
+1. Download `through-or-with-geometry-artifacts-v1.tar.gz` (30 MB; SHA-256
+   `473c283d14a904c78666fd4d41842a9c1697c47c5137c859883abacaaccfef71`) from this repository's Releases page. It holds
+   the saved model predictions, cached teacher outputs and the human facing labels (157 files listed in
    `tools/artifacts_manifest.txt`). Some cached files contain benchmark question text; the archive is shared with the
    repository's collaborators only. Check and extract it at the repository root:
    `sha256sum through-or-with-geometry-artifacts-v1.tar.gz && tar xzf through-or-with-geometry-artifacts-v1.tar.gz`.
