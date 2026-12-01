@@ -49,6 +49,7 @@ tools/      benchmark preparation, artifact packing, image download
 | 101 | `101_jointbdoe_shift.py` | position sensitivity of the JointBDOE facing (same person shifted across the image) |
 | 102, 105 | `102_coordinate_audit.py`, `105_audit_details.py` | facing frame audit (camera-aligned vs ray-relative facing) and its detailed statistics |
 | 103 | `103_error_correlation.py` | facing and bearing error correlation and cancellation diagnostics |
+| 107 | `107_permutation_sensitivity.py` | within-seed and person-level permutation baselines for the cancellation diagnostic |
 | 104 | `104_corrected_labels.py` | the core comparison retrained on training labels with the facing converted to the camera frame |
 | 86, 90-94 | figures and tables | Figures 1-6, the appendix geometry figure, Tables 1-9 |
 
@@ -66,12 +67,14 @@ committed result reports, checks each number against them, and confirms that the
 
 **From the saved predictions (about 10 minutes).**
 
-1. Download `through-or-with-geometry-artifacts-v1.tar.gz` (30 MB; SHA-256
-   `473c283d14a904c78666fd4d41842a9c1697c47c5137c859883abacaaccfef71`) from this repository's Releases page. It holds
-   the saved model predictions, cached teacher outputs and the human facing labels (157 files listed in
-   `tools/artifacts_manifest.txt`). Some cached files contain benchmark question text; the archive is shared with the
-   repository's collaborators only. Check and extract it at the repository root:
-   `sha256sum through-or-with-geometry-artifacts-v1.tar.gz && tar xzf through-or-with-geometry-artifacts-v1.tar.gz`.
+1. Download `through-or-with-geometry-artifacts-public.tar.gz` (34 MB; SHA-256
+   `3115df4dc3f717a55eac4e19507e21fa179269fb4e0039879a32e39a4a0bd79c`) from this repository's Releases page. It holds
+   the saved model predictions, cached teacher outputs and the human facing labels (164 of the 165 files listed in
+   `tools/artifacts_manifest.txt`). It carries no benchmark question text: every ViewSpatial-Bench question is replaced by
+   a placeholder, and the probe set `runs/orient75/probes.json` is left out. `scripts/reproduce_cpu.sh` puts the questions
+   back from the official benchmark file, rebuilds the probe set on CPU, and checks every file against its original md5
+   (`tools/benchmark_text.py`, `tools/artifacts_md5.txt`). Check and extract the archive at the repository root:
+   `sha256sum through-or-with-geometry-artifacts-public.tar.gz && tar xzf through-or-with-geometry-artifacts-public.tar.gz`.
 2. `python3 tools/prepare_benchmarks.py` downloads ViewSpatial-Bench at the pinned commit, builds the 3DSRBench file
    (and stops if its md5 differs from the file used for the report), and fetches the COCO val2017 annotations and the
    Figure 1 photo.
@@ -148,11 +151,17 @@ protocols and file hashes fixed before the fresh and the additional annotators' 
 
 ## Data, models and licences
 
-The code downloads third-party data and models from their official sources: ViewSpatial-Bench
-(ZJU-REAL/ViewSpatial-Bench), 3DSRBench (ccvl/3DSRBench), COCO 2017, RefCOCO / RefCOCO+ (jxu124/refcoco,
-jxu124/refcocoplus), Qwen3-VL-4B/2B-Instruct, JointBDOE (HoyerChou/JointBDOE), Depth Pro (apple/DepthPro-hf), ViTPose
-(usyd-community/vitpose-base-simple), DINOv2 and Orient Anything. None of them is redistributed here; their own terms
-apply. The Figure 1 photo is "dora gir tips til dansker" by Jon-Eric Melsæter (Flickr, CC BY 2.0), via COCO val2017.
+The code in this repository is released under the MIT License (`LICENSE`). Third-party data, models and weights are
+not covered by it and keep their own terms; the code downloads them from their official sources: ViewSpatial-Bench
+(ZJU-REAL/ViewSpatial-Bench, Apache-2.0), 3DSRBench (ccvl/3DSRBench), COCO 2017, RefCOCO / RefCOCO+ (jxu124/refcoco,
+jxu124/refcocoplus), Qwen3-VL-4B/2B-Instruct, Gemma 3 4B (google/gemma-3-4b-it; access requires accepting the Gemma
+Terms of Use on Hugging Face), SmolVLM2-2.2B-Instruct (HuggingFaceTB/SmolVLM2-2.2B-Instruct), JointBDOE
+(HoyerChou/JointBDOE), Depth Pro (apple/DepthPro-hf), ViTPose (usyd-community/vitpose-base-simple), DINOv2 and Orient
+Anything. No benchmark question, image or model weight is redistributed. The artifact archive contains our own outputs:
+model predictions, cached teacher estimates, the generated training questions (which quote RefCOCO / RefCOCO+
+referring expressions and name COCO train2017 files), and the facing labels of the three annotators, published with
+their consent. The Figure 1 photo is "dora gir tips til dansker" by Jon-Eric Melsæter (Flickr, CC BY 2.0), via COCO
+val2017.
 
 ## AI assistance
 
