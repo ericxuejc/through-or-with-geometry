@@ -28,7 +28,6 @@ Usage:  python3 scripts/102_coordinate_audit.py      -> results/validation/coord
 """
 
 import importlib.util
-import json
 import math
 import random
 import sys
