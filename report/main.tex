@@ -43,8 +43,8 @@ option-geometry shortcut in ViewSpatial-Bench's relative-direction task: a heuri
 question achieves 62.1\% expected accuracy, which geometry-balanced options reduce to chance (25.0\%). With source
 labels, relative targets and readout fixed, a facing target derived from existing answer and bearing labels, without
 additional facing annotation, raises answer accuracy by 7.3\,pp (to 65.8\%) and agreement with human facing labels
-(within $45^\circ$) by 6.2\,pp. Both gains are positive in each seed; the facing gain replicates on 150 newly labelled
-persons under a frozen protocol (+5.7\,pp). With both factors supervised, exact inference improves mean accuracy but
+(within $45^\circ$) by 6.2\,pp. Both gains are positive in each seed and replicate on two other VLM families; the facing gain
+also replicates on 150 newly labelled persons (+5.7\,pp). With both factors supervised, exact inference improves mean accuracy but
 not in both seeds, while training through the map adds no detectable gain. Without explicit facing supervision,
 facing learned through the map outperforms a bearing-only prior at 4B but not reliably at 2B. Exact geometry
 constrains computation without guaranteeing the intended perceptual concepts.
@@ -104,11 +104,9 @@ differences, as known operator learning~\cite{maier2019known}. Answer labels adm
 shortcuts~\cite{marconato2023shortcuts}, theory characterises concept
 recovery~\cite{tao2024deciphering}, and abductive learning derives pseudo-labels from knowledge~\cite{dai2019abl,
 wei2025curabl}; our derived facing target is a deterministic instance. We compare these roles in controlled
-experiments and evaluate predicted facing against human labels, cross-checked by three annotators.
-
-\textbf{Evaluation shortcuts.} Prior work finds shortcuts in answer choices and option
-identifiers~\cite{balepur2024artifacts, zheng2024mcq}; we identify a geometry-specific instance in the angular
-arrangement of direction options.
+experiments and evaluate predicted facing against human labels, cross-checked by three annotators. Beyond shortcuts
+in answer choices and option identifiers~\cite{balepur2024artifacts, zheng2024mcq}, we identify a geometry-specific
+instance in the angular arrangement of direction options.
 
 \section{Dataset and Evaluation}
 \label{sec:dataset}
@@ -178,7 +176,8 @@ geometric branch; the VLM keeps its answer-letter prediction.
 \textbf{What the map does not determine.} A relative label is invariant to joint rotations $(\phi + \delta, \theta +
 \delta)$, so correct answers admit incorrect concepts~\cite{marconato2023shortcuts}. Fixing the bearing removes this
 ambiguity, but a discrete answer confines the facing only to a sector ($90^\circ$ for balanced options), and even under
-these constraints optimisation need not recover the intended concepts.
+these constraints optimisation need not recover the intended concepts. Potential off-axis teacher-frame
+mismatches are examined in Appendix~\ref{app:frames}.
 
 \subsection{Three uses of the map}
 \label{sec:uses}
@@ -215,13 +214,12 @@ configuration's relative-direction pathway, where $\theta^{*}_{\mathrm{rel}}$ is
 factor heads and losses), and $\theta_{a^{*}}$ for those without explicit facing supervision or with derived targets
 (so PTF~0\% and PSD-PTF share it). We train for one epoch with AdamW (learning rate $10^{-4}$ for LoRA and $10^{-3}$
 for the heads, effective batch size 4), with hyperparameters fixed across configurations; the 2B replication uses the
-same setup (103 runs, about 116 L4 GPU-hours; Appendix~\ref{app:impl}).
+same setup (main study: 103 runs, about 116 L4 GPU-hours; Appendix~\ref{app:impl}).
 
 \section{Experiments and Results}
 \label{sec:results}
-Tables~\ref{tab:arms} and~\ref{tab:core} report the configurations and the controlled differences. On balanced
-questions, zero-shot Qwen3-VL-4B reaches 24.2\% accuracy, below the 37.2\% label prior; all fine-tuned configurations
-exceed both.
+On balanced questions, zero-shot Qwen3-VL-4B reaches 24.2\% accuracy, below the 37.2\% label prior; all fine-tuned
+configurations exceed both (Tables~\ref{tab:arms} and~\ref{tab:core}).
 
 \begin{figure}[t]
   \begin{minipage}[t]{0.57\linewidth}
@@ -245,7 +243,7 @@ positive in both seeds (Table~\ref{tab:seeds}). Aux + exact is the most accurate
 gain over exact inference alone ($-1.2$\,pp), and the primary PTF $-$ Aux comparison is inconclusive.
 
 \textbf{Can exact geometry recover facing without explicit supervision?} Without explicit facing supervision, PTF~0\%
-exceeds MLP~0\% in human facing agreement by 44.5\,pp at 4B (40.1\,pp within one training launch) and 31.2\,pp at 2B.
+exceeds MLP~0\% in human facing agreement by 44.5\,pp at 4B and 31.2\,pp at 2B.
 Yet MLP~0\% reaches 49.8\% QA, above the label prior, while its facing falls below the bearing-only prior: accuracy
 does not reveal what a factor means, consistent with reasoning shortcuts. PTF~0\% reliably exceeds this prior at 4B
 (81.2\%, +22.2\,pp) but not in the pre-specified 2B replication (60.2\%, +1.2\,pp). Clause and entity readouts do not
@@ -259,28 +257,30 @@ labels, relative target and readout fixed, without additional facing annotation.
 satisfying the pre-specified non-inferiority criterion, and facing agreement rises by 6.2\,pp to 87.3\%; both gains are
 positive in each seed. On 150 newly labelled persons under a frozen protocol, the facing gain replicates (+5.7\,pp
 [1.3, 10.3]; Table~\ref{tab:fresh}), as it does against three annotators' majority labels (+6.1\,pp;
-Appendix~\ref{app:data}). PSD-PTF also exceeds Direct by 5.0\,pp [1.9, 8.0] (post hoc). PSD-Aux gains
-6.7\,pp in QA with a different readout, but its 4.0\,pp facing gain is inconclusive under the pre-specified 5\,pp
-criterion. Explicit facing supervision thus improves learning beyond the through-map objective alone, from the same
-source information and under our $15^\circ$ generator filter.
+Appendix~\ref{app:data}). PSD-Aux gains
+6.7\,pp in QA with a different readout, but its 4.0\,pp facing gain misses the pre-specified 5\,pp criterion.
 
 \textbf{Factor-level correction and transfer.} With both models using exact readout, cached expert facing improves QA,
 and uncertainty-first replacement beats random replacement at every tested intermediate budget
-(Figure~\ref{fig:results}). At 25\%, both models gain 3.1\,pp over random replacement, equivalent within the
-pre-specified $\pm 3$\,pp margin, although PSD-Aux reaches 4.0\,pp higher final accuracy. On 245 3DSRBench
-questions~\cite{ma2025threedsrbench}, used during development but never for training, PTF~0\% beats its constant-facing
-variant by 19.8\,pp but not reliably Aux~0\%'s letters (+3.2\,pp [$-1.6$, 7.9]; Appendix~\ref{app:transfer}):
-predicted facing remains useful for transfer, but a method-level advantage is not established.
+(Figure~\ref{fig:results}); at 25\%, both models gain 3.1\,pp over random, equivalent within the
+pre-specified $\pm 3$\,pp margin. On 245 3DSRBench
+questions~\cite{ma2025threedsrbench}, used during development but never for training, PTF~0\% beats the untrained VLM
+(+25.1\,pp) and its constant-facing variant (+19.8\,pp) but not reliably Aux~0\%'s letters (+3.2\,pp [$-1.6$, 7.9];
+Appendix~\ref{app:transfer}), so a method-level transfer advantage is not established.
+
+\textbf{Added checks.} Retraining on frame-corrected labels keeps PSD-PTF ahead of PTF~0\% in QA (+4.6\,pp
+[2.2, 7.0]). On Gemma~3 4B and SmolVLM2 2.2B, as pre-specified, PSD-PTF raises facing (+7.2, +9.5\,pp) with QA
+non-inferior in both, and PTF~0\% exceeds MLP~0\% in facing (+43.2, +27.3\,pp; Appendix~\ref{app:frames}).
 
 \section{Conclusion, Future Work and Code}
-Known geometry constrains how perceptual factors combine, not necessarily what they represent. In our setting,
-explicit facing targets derived from existing labels improve answers and human facing agreement, the latter replicated
-on newly collected labels. Exact inference helps on average; training through the map adds no detectable gain once
-both factors are supervised. Without explicit facing supervision, facing learned through the map exceeds the
+Known geometry constrains how perceptual factors combine, not necessarily what they represent. Explicit facing
+targets derived from existing labels improve answers and human facing agreement, replicated on newly collected labels
+and on two other model families; exact inference helps on average, training through the map adds no detectable gain
+once both factors are supervised, and without explicit facing supervision, facing learned through the map exceeds the
 bearing-only prior at 4B but not reliably at 2B. Reliable evaluation therefore requires assessing concepts as well as
-answers. Limits include the $15^\circ$ generator filter, one primary annotator, bearing semantics not validated by humans,
-a fixed training budget and one model family; future work should test uncertainty-aware targets and concept recovery
-under broader data, annotation and model conditions.
+answers. Limits include the $15^\circ$ generator filter, one primary annotator, bearing and teacher-frame semantics
+not validated against 3D ground truth, the product-model assumption, a fixed budget, and full experiments on one
+model family; future work should test teacher-independent, uncertainty-aware supervision.
 
 Code is available at: \url{https://github.com/ericxuejc/through-or-with-geometry}.
 
@@ -293,11 +293,10 @@ labelled the facing of the 450 evaluation persons for the inter-annotator check 
 were not otherwise involved in the project.
 
 \section{AI Disclosure}
-The author used two LLM tools. Claude (Anthropic) was used to write and debug the code for data generation,
-training, evaluation and analysis, and to draft and revise the text of this report. ChatGPT (OpenAI) was used to
-review the experimental design, the interpretation of the results and drafts of the report. The author directed the
-method and the experiments, checked the reported results against the code and result files, and determined the
-content and argument of the report. The author takes full responsibility for the work.
+The author used Claude (Anthropic) to generate and debug code for the experiments, to discuss the experimental design
+and results, and to help refine the report. The author designed the method and the experiments, developed the code
+with LLM assistance, verified the results, and determined the content and argument of the report. The author takes
+full responsibility for the work.
 
 \section*{References}
 \renewcommand{\bibsection}{}
@@ -386,7 +385,8 @@ shuffles; the model after the single epoch is evaluated, without checkpoint sele
 replication uses the same data, head design, objectives and hyperparameters; only the heads' input dimension follows the
 backbone. These settings were held fixed across all reported configurations and both model sizes rather than tuned
 per method. A 4B run, training and evaluation, takes about one hour on one NVIDIA L4 GPU
-(24\,GB); the 103 recorded training-and-evaluation runs took about 116 GPU-hours in total (this figure covers these runs only).
+(24\,GB); the 103 recorded training-and-evaluation runs of the main study took about 116 GPU-hours in total; the added checks
+of Appendix~\ref{app:frames} (20 runs and two data regenerations) are not included.
 
 \textbf{Teachers.} The facing teacher JointBDOE~\cite{zhou2022jointbdoe} is trained on the MEBOW body-orientation
 labels~\cite{wu2020mebow} of COCO train2017; the bearing comes from Depth Pro~\cite{bochkovskiy2025depthpro}
@@ -400,7 +400,7 @@ answer with the option letter.
 
 \subsection{Pre-specified decisions}
 \label{app:prereg}
-\textbf{Intervals and rules.} Every interval is a paired percentile bootstrap. For each test item (a question, or a
+\textbf{Intervals and rules.} Unless otherwise specified, intervals are paired percentile bootstrap intervals. For each test item (a question, or a
 labelled person for facing) the correctness of each configuration is averaged over its two training seeds and the
 paired difference is taken; these item-level differences are resampled with replacement 10{,}000 times (random seed
 0), and the 2.5th and 97.5th percentiles of the resampled means form the interval. Intervals are comparison-wise, not
@@ -485,7 +485,8 @@ separately, and the 2B prior comparison includes zero throughout. All other resu
 \textbf{Intervention.} With $\mathrm{Acc}(b)$ the accuracy at budget $b$, uncertainty-first replacement recovers
 $R(b) = (\mathrm{Acc}(b) - \mathrm{Acc}(0)) / (\mathrm{Acc}(1) - \mathrm{Acc}(0))$ of the gain of full replacement: at
 $b = 25\%$, 48\% for PTF 0\% (60.3\% to 73.8\%) and 80\% for PSD-Aux (66.2\% to 71.8\%). The denominators differ, so
-these ratios do not compare the selection policies; the selection-gain difference in Table~\ref{tab:core} does. Even with human facing labels, the exact composition with Depth Pro's bearings answers only 77.7\% of the 300 labelled persons' questions correctly: errors in this geometry pipeline remain beyond facing estimation. This is a diagnostic of one pipeline, not an upper bound on intervention for the trained models, which compose the expert's facing with their own bearings.
+these ratios do not compare the selection policies; the selection-gain difference in Table~\ref{tab:core} does. At $b = 25\%$ under uncertainty-first replacement, PSD-Aux's accuracy is
+4.0\,pp above PTF~0\%'s (Figure~\ref{fig:results}). Even with human facing labels, the exact composition with Depth Pro's bearings answers only 77.7\% of the 300 labelled persons' questions correctly: errors in this geometry pipeline remain beyond facing estimation. This is a diagnostic of one pipeline, not an upper bound on intervention for the trained models, which compose the expert's facing with their own bearings.
 
 \textbf{Scope of the evidence.} The comparison isolates how existing supervision is represented, not the acquisition of
 new facing information: answers are generated from teacher facing with a $15^\circ$ acceptance filter, so the derived
@@ -493,8 +494,180 @@ targets are close to the teacher's by construction, and whether the gains hold f
 annotated answers remains open. The fresh check holds out human facing labels, not an independent image set or
 annotator. Two model sizes of one family do not establish a scaling law or a causal effect of parameter count.
 
+\textbf{Future directions.} Three extensions follow from these limits. First, supervision independent of the facing
+teacher: answers annotated by humans or rendered from 3D ground truth, with derived targets computed from them and 3D
+facing used only for evaluation, would test whether geometry recovers concepts that were never annotated. Second, decomposing the
+remaining errors of exact composition with human facing and Depth Pro bearing inputs (77.7\% on the 300 labelled
+persons' questions; bearing estimation, benchmark gold, option sectors) would locate accuracy lost before the VLM. Third, reliability-weighted or gated
+objectives that decide per example how far to trust the geometric and direct pathways, with probing and interventions
+on the factor representations, could show when geometric constraints yield faithful concepts and when they admit
+shortcuts.
+
 \textbf{Transfer set.} The 245 3DSRBench questions come from 220 images (23 images contribute two or three questions);
 the pre-specified bootstrap resamples questions. Resampling the 220 images with all their questions instead (step 97, post hoc) leaves the intervals almost unchanged (4B: T1 [17.7, 32.2], T2 [13.9, 25.7], T3 [$-1.5$, 8.0]).
+
+\subsection{Coordinate frames, factor dependence and other model families}
+\label{app:frames}
+The analyses in this section were added after the main results were obtained; each states whether its reading rule
+was fixed before its numbers existed.
+
+\subsubsection{Coordinate frames and the teacher's convention}
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{fig_geometry}
+  \caption{General geometry of visual perspective taking. (a) The reference person $P_r$ lies off the optical axis by
+  a signed viewing-ray angle $\alpha$; camera-aligned facing $\phi_{\mathrm{cam}}$ and ray-relative facing
+  $\phi_{\mathrm{ray}}$ differ by $\alpha$. (b) The transformations that express facing and bearing in a common
+  camera-aligned frame ($\mathrm{atan2}$ in degrees). Angles increase clockwise in the camera-aligned $x$--$z$ plane;
+  grey dashed lines mark the optical axis and its parallel through the reference person; angles are illustrative.}
+  \label{fig:geometry}
+\end{figure}
+
+\textbf{Two frames.} The bearing $\theta^{*}$ is camera-aligned (Appendix~\ref{app:data}). Appearance-based facing
+estimates may be relative to the viewing ray from the camera to the person, which deviates from the optical axis by
+$\alpha = \mathrm{atan2}(x_r, z_r)$; such a facing converts to the camera frame as $\phi_{\mathrm{cam}} = \phi_{\mathrm{ray}} + \alpha$
+(Figure~\ref{fig:geometry}). Our training answers composed the teacher's facing with $\theta^{*}$ without this
+conversion. Over the 6{,}891 training questions $|\alpha|$ has median $5.5^\circ$ (95th percentile $20.5^\circ$,
+maximum $41.3^\circ$; above $22.5^\circ$ in 3.0\%); over the 551 test persons its median is $3.9^\circ$ (maximum
+$38.4^\circ$).
+
+\textbf{The teacher's convention.} MEBOW, on which JointBDOE is trained, defines its orientation axes relative to the
+camera, but its labels were assigned by annotators viewing the image. We ran JointBDOE on two crops that keep a
+person's pixels identical but change $\alpha$ by $16.3^\circ$ on average (step 101; reading rule fixed before any
+shifted detection). Its facing changes by 0.011 degrees per degree of $\alpha$ [$-0.006$, 0.028] (166 persons, mean
+$|\Delta\phi| = 1.2^\circ$), the pre-specified position-insensitive outcome, also under $50^\circ$ and $70^\circ$
+field-of-view assumptions. This supports a ray-relative reading of the teacher's facing; a 2D shift does not change the
+appearance as a 3D move would, so it is not a proof.
+
+\subsubsection{Coordinate audit and corrected retraining}
+\textbf{Audit.} On the 551 intervention questions, scored against ViewSpatial-Bench's human gold, which involves no
+facing or bearing estimate, the teacher pipeline alone (JointBDOE's facing composed with Depth Pro's bearing by
+Equation~\ref{eq:task}, no VLM) answers 71.3\% as used and 73.7\% with $\phi + \alpha$: +2.4\,pp [0.7, 4.2] (step
+102, protocol fixed before its numbers); the opposite sign gives 67.7\%. The gain grows with $|\alpha|$ ($-0.5$,
+$+0.5$ and $+7.1$\,pp in its terciles; highest minus lowest +7.6 [3.3, 12.5]). Shifting the trained models' facing
+distributions by $\alpha$ at inference (circular linear interpolation between bins) changes their exact-readout accuracy by $-0.7$ to $+1.5$\,pp across eight
+models (PTF~0\% +1.0 [$-0.5$, 2.5], PSD-PTF +1.1 [$-0.5$, 2.7]) and produces no detectable change in PSD-PTF $-$ PTF~0\%
+(+7.7 and +7.8\,pp; difference +0.1 [$-1.8$, 2.0]).
+
+\textbf{Retraining on corrected labels.} Applying the conversion to the existing 6{,}891 training questions would
+change the answer direction of 9.7\% of them and move 22.5\% outside the $15^\circ$ filter, so we regenerated the data
+with every teacher facing converted to the camera frame and retrained PTF~0\% and PSD-PTF with the same seeds and
+recipe (step 104). Before any corrected label existed, two criteria were fixed: K1, QA of PSD-PTF $-$ PTF~0\% persists
+if $\Delta > 0$ and the lower end $> 0$; K2, facing against the human labels converted by $+\alpha$ is higher if
+$\Delta \ge 5$\,pp and the lower end $> 0$. The generator without the conversion first reproduced 52 of 52 original
+rows. The regenerated set has 6{,}909 direction questions; 3{,}011 share image and question text with an original
+question, and 56 of these (1.9\%) change their answer, while the two sets otherwise differ in composition. K1 gives
++4.6\,pp [2.2, 7.0] (seeds 0 and 1: +5.2 [2.1, 8.4], +4.0 [0.9, 7.2]) and K2 +15.8\,pp [12.2, 19.5] (+14.3, +17.3);
+against unconverted labels the facing gain is +6.0 [3.2, 8.8]. Both models gain QA (PTF~0\% 61.9\%, PSD-PTF 66.5\%),
+so the QA gain is smaller than with the original data (+7.3\,pp); the difference-in-differences, $-2.7$\,pp [$-5.8$,
+0.5], is not significant, and the data sets differ beyond the conversion (Table~\ref{tab:corrected}).
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Retraining on frame-corrected labels (step 104): accuracy (\%), means of two seeds. Facing: within
+  $45^\circ$ of the human label under the assumed ray-to-camera conversion ($+\alpha$), or as given.}
+  \label{tab:corrected}
+  \begin{tabular}{@{}llccc@{}}
+    \toprule
+    Training data & Method & QA & Facing ($+\alpha$) & Facing (as given) \\
+    \midrule
+    Original & PTF~0\% & 58.4 & 62.0 & 81.2 \\
+             & PSD-PTF & 65.8 & 77.0 & 87.3 \\
+    Corrected & PTF~0\% & 61.9 & 65.3 & 81.5 \\
+              & PSD-PTF & 66.5 & 81.2 & 87.5 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsubsection{Factor dependence and error cancellation}
+ A joint rotation (Section~\ref{sec:methods}) would appear as facing and bearing errors that
+move together. On the 300 human-labelled persons, with Depth Pro's bearings as reference, the circular correlation of
+the two errors lies between $-0.04$ and $+0.02$ for all eight configurations, every interval including zero (step
+103, post hoc; the intervals resample persons with both seeds); for PTF~0\%, PSD-PTF, PTF and 2B PTF~0\% the mean signed errors are $-2.2^\circ$ to $+1.2^\circ$
+(facing) and $-5.5^\circ$ to $-0.2^\circ$ (bearing), and the cancellation $|e_\phi| + |e_\theta| -
+|\mathrm{wrap}(e_\theta - e_\phi)|$ shows no detectable excess over its distribution with the bearing errors
+re-paired at random. Because a person contributes one observation per seed, we re-pair within each seed and, separately,
+at the person level (both seeds of a person kept together), with 10{,}000 permutations each (step 107): for each of the four
+models under both facing references, the observed value lies within the 2.5--97.5\% range of both baselines, with one-sided
+permutation $p$ from 0.056 to 0.78 (PTF~0\%, the closest: $15.8^\circ$ against $14.2^\circ$ [12.2, 16.2] within
+seeds, $p = 0.056$; 0.079 at the person level; 16 descriptive tests, four models $\times$ two references $\times$ two
+baselines, uncorrected). No correlation is
+detected, which does not establish independence; moreover, cross-example error correlation does not test the
+conditional independence of the two factor distributions given a hidden state, which the product model of
+Equation~\ref{eq:compose} assumes as a modelling choice for tractable, separately supervisable factors.
+Correct answers still do not imply correct concepts: in 18--33\% of the correctly answered questions at least one
+factor deviates more than $45^\circ$ from its reference (27--34\% against camera-frame facing references).
+
+\subsubsection{Cross-family replication}
+ Step 100 repeats PSD-PTF vs PTF~0\% on Gemma~3 4B~\cite{gemma3} and SmolVLM2
+2.2B~\cite{smolvlm} with the same rows, heads, losses, recipe and readout; only the model, its LoRA target pattern and
+its end-of-image token change. Step 106 adds MLP~0\% and PTF (teacher labels) on both. Each decision rule was fixed before the
+corresponding runs: step 100's before any output of these models, step 106's after step 100's results but before any
+of its own runs. InternVL3-2B was planned and skipped for compute time before any of its output existed. Only these
+contrasts were run on the two families. Checkpoints: \texttt{google/gemma-3-4b-it} (snapshot 093f9f3) and
+\texttt{HuggingFaceTB/SmolVLM2-2.2B-Instruct} (snapshot be92141), in bf16, with LoRA (rank 16, $\alpha = 32$, dropout
+0.05) on the language model's attention and MLP projections; the question-state readout is located after each
+family's end-of-image token (\texttt{<end\_of\_image>}, \texttt{<fake\_token\_around\_image>}), checked on 200 training
+prompts; everything else follows Section~\ref{sec:objective}. All eight pre-specified contrasts meet their criteria
+(Table~\ref{tab:families}). As at 4B, PTF~0\% exceeds the bearing-only prior in facing (+7.7\,pp [4.2, 11.3] and
++4.5 [2.2, 7.0]) while MLP~0\% falls below it ($-35.5$ [$-42.5$, $-28.2$] and $-22.8$ [$-26.8$, $-18.8$]), and MLP~0\%
+still reaches 49.0\% and 46.4\% QA (PTF~0\%: 50.4\% and 49.0\%). Against PTF with teacher labels (report-only),
+PSD-PTF $-$ PTF gives $-1.6$\,pp [$-4.2$, 0.9] QA and $-3.5$ [$-6.3$, $-0.7$] facing on Gemma~3, and +0.7 [$-0.8$,
+2.3] and +0.0 [$-2.3$, 2.3] on SmolVLM2: derived targets give lower facing than teacher labels on Gemma~3 and
+a difference not distinguishable from zero on SmolVLM2, which does not establish equivalence.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Other model families: paired differences in pp [95\% CI], two seeds. Facing: within $45^\circ$ of the
+  human label (300 persons); QA: 669 balanced questions. Pre-specified criteria: PSD-PTF $-$ PTF~0\% facing and the two
+  rightmost columns, $\Delta \ge 5$\,pp and lower end $> 0$; QA, lower end $> -2$\,pp.}
+  \label{tab:families}
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lcccc@{}}
+    \toprule
+    & \multicolumn{2}{c}{PSD-PTF $-$ PTF~0\%} & PTF~0\% $-$ MLP~0\% & PTF $-$ PTF~0\% \\
+    \cmidrule(lr){2-3} \cmidrule(lr){4-4} \cmidrule(l){5-5}
+    Model & Facing & QA & Facing & Facing \\
+    \midrule
+    Gemma~3 4B & +7.2 [3.7, 10.7] & +3.4 [0.9, 6.0] & +43.2 [37.2, 49.2] & +10.7 [7.0, 14.5] \\
+    SmolVLM2 2.2B & +9.5 [6.0, 13.2] & +4.6 [2.0, 7.0] & +27.3 [23.7, 31.0] & +9.5 [5.8, 13.3] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+The effects vary by seed, as on Qwen3-VL (Table~\ref{tab:seeds}; Table~\ref{tab:familyseeds}): in SmolVLM2's seed 1, MLP~0\% reaches 58.7\%
+facing and PTF~0\% $-$ MLP~0\% is +3.0\,pp [1.0, 5.3]; PSD-PTF $-$ PTF~0\% in facing is +2.7 [$-1.7$, 7.3] in
+Gemma~3's seed 1; PTF $-$ PTF~0\% is +3.0 [$-2.0$, 8.0] in SmolVLM2's seed 0.
+
+\begin{table}[H]
+  \centering
+  \small
+  \caption{Other model families by seed: accuracy (\%; QA / facing) and paired differences in pp [95\% CI].}
+  \label{tab:familyseeds}
+  \setlength{\tabcolsep}{3pt}
+  \begin{tabular}{@{}llcccc@{}}
+    \toprule
+    Model & Seed & PTF~0\% & MLP~0\% & PTF & PSD-PTF \\
+    \midrule
+    Gemma~3 4B & 0 & 49.6 / 62.0 & 41.9 / 28.3 & 54.9 / 77.0 & 52.9 / 73.7 \\
+               & 1 & 51.1 / 71.3 & 56.1 / 18.7 & 56.1 / 77.7 & 54.7 / 74.0 \\
+               & mean & 50.4 / 66.7 & 49.0 / 23.5 & 55.5 / 77.3 & 53.8 / 73.8 \\
+    SmolVLM2 2.2B & 0 & 43.6 / 65.3 & 40.8 / 13.7 & 50.4 / 68.3 & 50.4 / 70.7 \\
+               & 1 & 54.4 / 61.7 & 52.0 / 58.7 & 55.3 / 77.7 & 56.8 / 75.3 \\
+               & mean & 49.0 / 63.5 & 46.4 / 36.2 & 52.8 / 73.0 & 53.6 / 73.0 \\
+    \midrule
+    & & \multicolumn{2}{c}{PSD-PTF $-$ PTF~0\%} & PTF~0\% $-$ MLP~0\% & PTF $-$ PTF~0\% \\
+    & & Facing & QA & Facing & Facing \\
+    \midrule
+    Gemma~3 4B & 0 & +11.7 [7.0, 16.3] & +3.3 [0.1, 6.4] & +33.7 [26.0, 41.3] & +15.0 [10.3, 20.0] \\
+               & 1 & +2.7 [$-1.7$, 7.3] & +3.6 [$-0.3$, 7.5] & +52.7 [46.0, 59.0] & +6.3 [1.7, 11.3] \\
+    SmolVLM2 2.2B & 0 & +5.3 [1.0, 9.7] & +6.7 [3.6, 9.9] & +51.7 [44.3, 58.7] & +3.0 [$-2.0$, 8.0] \\
+               & 1 & +13.7 [9.0, 18.3] & +2.4 [$-1.2$, 5.8] & +3.0 [1.0, 5.3] & +16.0 [11.3, 21.0] \\
+    \bottomrule
+  \end{tabular}
+\end{table}
 
 \subsection{Cross-benchmark transfer}
 \label{app:transfer}
