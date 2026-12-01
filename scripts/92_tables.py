@@ -150,8 +150,8 @@ def arms_table(d, T):
     # the main text's compact Table 1: the nine configurations, pathway as "training / inference", references in the text
     M = [r"\begin{table}[t]", r"  \centering", r"  \small",
          r"  \caption{4B, two-seed means (\%). QA on balanced questions via each pathway (training / inference); facing: within "
-         r"$45^\circ$ of human labels. Aux and Aux + exact are one model read two ways. "
-         r"All but Direct use bearing labels; Aux 0\%'s facing head gets no gradient.}",
+         r"$45^\circ$ of human labels. Aux and Aux + exact are one model; "
+         r"Aux 0\%'s facing head gets no gradient.}",
          r"  \label{tab:arms}", r"  \setlength{\tabcolsep}{4pt}",
          r"  \begin{tabular}{@{}lllrr@{}}", r"    \toprule",
          r"    Configuration & Facing target & Pathway & QA $\uparrow$ & Facing $\uparrow$ \\"]
