@@ -143,7 +143,7 @@ def labels(lines, vs, P, HUM, first, rep, d1):
     lines.append(f"- Annotator: one (the author; knows the study's hypotheses, sees no prediction or teacher output); {len(HUM)} "
                  f"certain first-pass labels, can't tell {sum(S74.KEY_ANGLE[L['key']] is None for L in first.values())}; blind "
                  f"repeats {len(pairs)}: within 45 {w45:.1f}%, same direction {100 * sum(a == b for a, b in both) / max(1, len(both)):.1f}%, "
-                 f"kappa {S74.kappa(both):.2f}. No second annotator yet (inter-annotator agreement unknown).")
+                 f"kappa {S74.kappa(both):.2f}. Two further annotators later labelled these persons independently (step 99, multi_annotator.md).")
     lines.append("")
 
 

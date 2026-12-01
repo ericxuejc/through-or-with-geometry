@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Level 1 reproduction: regenerate every result report, table and figure of the paper from the saved predictions
-# (CPU only, about 5 minutes). Run from the repository root after placing the artifacts in runs/ and the benchmark
+# (CPU only, about 10 minutes). Run from the repository root after placing the artifacts in runs/ and the benchmark
 # files in data/ (see README). Outputs: results/validation/*.md, report/tables/*.tex, figures/*.
 set -euo pipefail
 cd "$(dirname "$0")/.."
