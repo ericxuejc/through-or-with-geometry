@@ -83,10 +83,11 @@ files are unchanged (it works with or without `.git`). The three tables of Appen
 3. `bash scripts/reproduce_cpu.sh` first checks that every input is present (and writes nothing otherwise), then
    regenerates `results/validation/`, `report/tables/` and `figures/`.
 
-The committed outputs were produced this way, so `git status` should show no changes afterwards. In our check the
-regenerated reports, tables and figures were byte-identical to the committed ones (Python 3.10.12, numpy 2.2.6,
-matplotlib 3.10.9; `SOURCE_DATE_EPOCH` fixes the PDF metadata). The reports check key input files by md5, and the table
-script checks each number it writes against the reports.
+The committed outputs were produced this way. In our check from a fresh directory (Python 3.10.12, numpy 2.2.6,
+matplotlib 3.10.9; `SOURCE_DATE_EPOCH` fixes the PDF metadata), all regenerated reports and table files were
+byte-identical to the committed ones; the figures matched in rendered content, with two PDFs (`fig_geometry.pdf`,
+`fig_overview.pdf`) differing only in metadata. The reports check key input files by md5, and the table script checks
+each number it writes against the reports.
 
 ## Level 2: regenerate the data and retrain (GPU)
 
