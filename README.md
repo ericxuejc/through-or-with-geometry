@@ -51,7 +51,7 @@ tools/      benchmark preparation, artifact packing, image download
 | 103 | `103_error_correlation.py` | facing and bearing error correlation and cancellation diagnostics |
 | 107 | `107_permutation_sensitivity.py` | within-seed and person-level permutation baselines for the cancellation diagnostic |
 | 104 | `104_corrected_labels.py` | the core comparison retrained on training labels with the facing converted to the camera frame |
-| 86, 90-94 | figures and tables | Figures 1-6, the appendix geometry figure, Tables 1-9 |
+| 86, 90-94 | figures and tables | Figures 1-7 and the ten table files in `report/tables/`; the three tables of Appendix A.6 are written directly in `report/main.tex` from the result reports |
 
 ## Setup
 
@@ -125,7 +125,18 @@ python3 scripts/80_entity_readout.py train --frac {0,100} --seed S
 python3 scripts/81_derived_facing.py train --cond {psd-aux,psd-ptf,aux0} --seed S
 python3 scripts/82_second_backbone.py fetch && python3 scripts/82_second_backbone.py train --arm A --frac F --seed S
 python3 scripts/83_3dsr_transfer.py fetch && python3 scripts/83_3dsr_transfer.py eval --seed S [--base]
+# added checks (Appendix A.6); MODEL in {gemma3, smolvlm2}; Gemma 3 needs its terms accepted on Hugging Face
+python3 scripts/101_jointbdoe_shift.py prepare && python3 scripts/101_jointbdoe_shift.py run      # JointBDOE position test
+python3 scripts/100_third_family.py fetch --model MODEL && python3 scripts/100_third_family.py check --model MODEL
+python3 scripts/100_third_family.py train --model MODEL --cond {ptf0,psdptf} --seed S
+python3 scripts/106_family_contrasts.py train --model MODEL --cond {mlp0,ptf100} --seed S
+python3 scripts/104_corrected_labels.py generate --limit 30 --no-correction                      # determinism check
+python3 scripts/104_corrected_labels.py generate && python3 scripts/104_corrected_labels.py train --cond {ptf0,psdptf} --seed S
 ```
+
+Steps 102, 103, 105 and 107 run on CPU from the saved predictions and are part of Level 1. Recorded environment: the
+added checks (steps 100, 101, 104 and 106) ran with PyTorch 2.15.0+cu132 and Transformers 5.22.2 on NVIDIA L4 GPUs; the
+package versions of the main study's runs were not recorded, so `requirements-gpu.txt` gives lower bounds only.
 
 The zero-shot accuracy in Table 3 is the evaluation that step 60's training command runs before its first update
 (`python3 scripts/60_training_data.py train --arm body --seed S`); the model that command trains is not used in the
