@@ -17,7 +17,7 @@ Training: Qwen3-VL-4B-Instruct from the same pretrained checkpoint, step 64's re
 lr 1e-4 / 1e-3, effective batch 4, one epoch, the same seeds 0 (machine A) and 1 (machine B)); PTF 0% = step 72's 0% rows
 on the new data; PSD-PTF = step 81's derived-target rows on the new data. No correction is applied at evaluation.
 
-Pre-registered reading (written 2026-11-30, before any corrected label exists; seeds 0 / 1 averaged per item, paired
+Pre-specified reading (written 2026-11-30, before any corrected label exists; seeds 0 / 1 averaged per item, paired
 percentile bootstrap, 10000 resamples, seed 0):
   K1 (primary) QA on the 669 balanced questions (readout), PSD-PTF - PTF 0%, both on the corrected data:
        PERSISTS if delta > 0 and the CI's lower end > 0; DOES NOT PERSIST if delta <= 0; otherwise INCONCLUSIVE.

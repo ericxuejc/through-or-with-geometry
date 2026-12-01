@@ -17,7 +17,7 @@ verifies on 200 training prompts that the readout position is found and is the q
 Everything else is unchanged: rows (step 72's 0% rows; step 81's derived-target rows), heads, losses, recipe, item order,
 option shuffles, test questions, readouts, step 75's post hook. Seeds 0 (machine A) and 1 (machine B).
 
-Pre-registered reading (written 2026-11-30, before any output of these models; per family separately, seeds 0 / 1
+Pre-specified reading (written 2026-11-30, before any output of these models; per family separately, seeds 0 / 1
 averaged per item, paired percentile bootstrap, 10000 resamples, seed 0):
   G1 (primary) facing within 45 deg of the human label (step 74's 300 persons), PSD-PTF - PTF 0%:
        HIGHER if delta >= +5 and the CI's lower end > 0; NOT HIGHER if delta <= 0; otherwise INCONCLUSIVE (as step 81's S2).
