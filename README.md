@@ -62,8 +62,10 @@ tools/      benchmark preparation, artifact packing, image download
 
 ## Level 1: reproduce the reported numbers, tables and figures (CPU)
 
-**Quick check (no downloads, seconds).** `bash scripts/check_tables.sh` regenerates every table of the report from the
-committed result reports, checks each number against them, and confirms that the tables are unchanged.
+**Quick check (no downloads, seconds).** `bash scripts/check_tables.sh` regenerates the ten automatically generated table
+files in `report/tables/` from the committed result reports, checks each number against them, and confirms that the
+files are unchanged (it works with or without `.git`). The three tables of Appendix A.6 are written directly in
+`report/main.tex`; their numbers are in `results/validation/` (`corrected_labels.md`, `family_*.md`).
 
 **From the saved predictions (about 10 minutes).**
 
@@ -109,6 +111,9 @@ Prerequisites beyond Level 1:
   been tested.
 - Run each command with `--smoke` first (a few steps on a few items, including a checkpoint reload where the command
   saves adapters).
+
+Commands are templates: replace `S` by a seed (0 or 1), `MODEL` by a model name, and run each `{a,b}` alternative
+as a separate command (one value per argument).
 
 ```bash
 # training data and teacher factors
