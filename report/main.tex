@@ -56,10 +56,11 @@ Consider the question ``From this man's perspective, where is the dog?'' (Figure
 it requires two perceptual quantities, the man's facing and the dog's bearing, whose difference gives the dog's
 direction in his frame. Such perspective taking remains challenging for VLMs~\cite{li2025viewspatial,
 ma2025threedsrbench}: in our preliminary MultihopSpatial experiments~\cite{lee2026multihopspatial}, perspective-anchored
-questions trailed camera-anchored ones even after fine-tuning (66.5\% vs.\ 77.1\%). The rule is thus known, but its
+questions trailed camera-anchored ones even after fine-tuning (66.5\% vs.\ 77.1\%), and near-miss training questions
+did not raise accuracy (71.1\% vs.\ 71.8\%; one seed). The rule is thus known, but its
 perceptual inputs must be learned, and a correct relative direction can result from incorrect estimates of both
-factors~\cite{marconato2023shortcuts}. Rather than asking only whether geometry improves accuracy, we ask how it
-should enter learning and whether learned facing predictions acquire their intended meaning. We embed an exact
+factors~\cite{marconato2023shortcuts}. We ask how geometry should enter learning and whether learned facing predictions acquire their
+intended meaning. We embed an exact
 geometric map in a VLM and compare learning through it, deriving facing targets from it, and reasoning with it
 (Figure~\ref{fig:overview}b). We contribute:
 \begin{itemize}
